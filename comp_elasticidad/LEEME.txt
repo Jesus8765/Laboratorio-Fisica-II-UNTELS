@@ -1,0 +1,3 @@
+Extrae el ZIP. Abre una terminal en esta carpeta.
+Instala: python -m pip install -r requirements.txt
+Ejecuta: python -m streamlit run ui.py
