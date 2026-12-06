@@ -50,17 +50,17 @@ ARCHIVO_LOGO = "logo_untels.png"
 # ----------------------------------------------------------------------------
 PROYECTOS = [
     {
-        "titulo": "Ecuación de continuidad y caudal",
+        "titulo": "Análisis del caudal mediante la ecuación de continuidad y su simulación computacional en Python",
         "autor": "Jesus Quiñones Diaz",
         "archivo": "simulador_continuidad.py",
         "descripcion": "Conservación de la masa en tuberías de sección variable: "
                        "velocidad, caudal, flujo másico y validación numérica.",
     },
    {
-        "titulo": "Título del tema de tu compañero",
+        "titulo": "Simulación de energía elástica almacenada en sistemas de resortes",
         "autor": "John Chura Mamani",
         "archivo": "comp_elasticidad/ui.py",
-        "descripcion": "Breve descripción de su simulación.",
+        "descripcion": "Una simulación de energía elástica almacenada en sistemas de resortes es una herramienta virtual interactiva que 	permite observar y medir cómo se acumula y transforma la energía mecánica al comprimir o estirar un resorte .",
     },
     {
         "titulo": "Principio de Bernoulli",
