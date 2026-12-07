@@ -62,17 +62,17 @@ PROYECTOS = [
         "archivo": "comp_elasticidad/ui.py",
         "descripcion": "Una simulación de energía elástica almacenada en sistemas de resortes es una herramienta virtual interactiva que 	permite observar y medir cómo se acumula y transforma la energía mecánica al comprimir o estirar un resorte .",
     },
-    {
-        "titulo": "Principio de Bernoulli",
-        "autor": "[Compañero 3]",
-        "archivo": "bernoulli.py",
-        "descripcion": "Presión, velocidad y altura en el flujo de un fluido ideal.",
+   {
+        "titulo": "OSCILLA-LAB: Oscilador Amortiguado",
+        "autor": "Fidela Lázaro Victorio",
+        "descripcion": "Simulación interactiva de movimiento armónico amortiguado.",
+        "archivo": "oscilador_amortiguado/main.py",
     },
     {
-        "titulo": "Hidrostática",
-        "autor": "[Compañero 4]",
-        "archivo": "hidrostatica.py",
-        "descripcion": "Presión en fluidos en reposo y principio de Arquímedes.",
+        "titulo": "Simulador Interactivo de Tubo de Venturi",
+        "autor": "José Ramirez Valdivia",
+        "descripcion": "Visualización de presión, partículas animadas y alertas de cavitación.",
+        "archivo": "venturi_final/ui.py",
     },
 ]
 
