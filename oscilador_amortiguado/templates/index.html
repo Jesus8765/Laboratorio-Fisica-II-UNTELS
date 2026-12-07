@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OSCILLA-LAB · Dynamic Damping Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('oscilador.static', filename='css/styles.css') }}">
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script>window.Plotly||document.write('<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"><\/script>')</script>
+</head>
+<body data-sim="{{ url_for('oscilador.simulate') }}" data-exp="{{ url_for('oscilador.export') }}" data-cmp="{{ url_for('oscilador.export_comparison') }}" data-regimen="sub">
+<header>
+  <div><h1>OSCILLA-LAB</h1><p>SIMULADOR CIENTÍFICO DE OSCILACIÓN AMORTIGUADA · DYNAMIC DAMPING SIMULATOR</p></div>
+  <div class="live"><i></i>SISTEMA DE CÁLCULO ACTIVO</div>
+</header>
+<div id="alerta" role="alert"></div>
+<main class="layout">
+  <aside class="col">
+    <section class="panel"><h2>PARÁMETROS</h2><div id="params"></div>
+      <div class="row"><button class="btn primary" id="run">▶ INICIAR SIMULACIÓN</button><button class="btn" id="restart2">↻ REINICIAR</button></div></section>
+    <section class="panel"><h2>ANALOGÍA FÍSICA</h2>
+      <p class="small">La masa, el resorte y el amortiguador representan de forma simplificada la suspensión de una motocicleta tras pasar por un bache: <b>k</b> la devuelve a su altura, <b>b</b> (el aceite) frena el rebote. x₀ es la compresión inicial.</p></section>
+  </aside>
+
+  <div class="col">
+    <section class="panel"><h2>SISTEMA MASA–RESORTE–AMORTIGUADOR</h2>
+      <div class="stage">
+        <figure><figcaption>BLOQUE / RESORTE</figcaption><canvas id="anim" width="340" height="340" aria-label="Bloque y resorte"></canvas></figure>
+        <figure><figcaption>RESPUESTA DEL OSCILADOR x(t)</figcaption><canvas id="curva" width="560" height="340" aria-label="Curva x(t) en construcción"></canvas></figure>
+      </div>
+      <div class="row ctrl">
+        <button class="btn" id="pause">⏸ PAUSAR</button>
+        <button class="btn" id="restart">↻ REINICIAR</button>
+        <span class="speed"><button class="btn sp" data-s="0.5">0.5x</button><button class="btn sp on" data-s="1">1x</button><button class="btn sp" data-s="2">2x</button></span>
+      </div>
+      <div class="live4"><div><small>TIEMPO ACTUAL</small><b id="rt">0.00 s</b></div><div><small>x(t)</small><b id="rx">0</b></div>
+        <div><small>v(t)</small><b id="rv">0</b></div><div><small>ENERGÍA</small><b id="re">0</b></div></div>
+      <div class="ebar"><i id="ebar"></i></div>
+      <div class="forces"><span>ESTADO FÍSICO ACTUAL</span><div><small>Fuerza elástica F_k = −k·x</small><b id="rfk">0</b></div><div><small>Fuerza de amortiguamiento F_b = −b·v</small><b id="rfb">0</b></div></div>
+    </section>
+    <section class="panel"><h2>x(t) INTERACTIVA · ZOOM, PAN Y TOOLTIPS</h2><div id="gx" class="plot big"></div></section>
+  </div>
+
+  <aside class="col">
+    <section class="panel"><h2>RÉGIMEN</h2><div id="regimen"></div>
+      <div class="zbar"><i class="z1">SUB</i><i class="z2">CRÍTICO</i><i class="z3">SOBRE</i><span id="zmark"></span></div>
+      <p class="small" id="zval"></p></section>
+    <section class="panel"><h2>RESULTADOS</h2><div id="cards" class="cards"></div></section>
+  </aside>
+</main>
+
+<section class="panel tabs">
+  <nav><button class="tab on" data-t="resp">RESPUESTA</button><button class="tab" data-t="fase">FASE</button><button class="tab" data-t="ener">ENERGÍA</button>
+    <button class="tab" data-t="comp">COMPARACIÓN</button><button class="tab" data-t="datos">DATOS</button></nav>
+  <div class="tp on" id="tp-resp"><div id="gv" class="plot"></div></div>
+  <div class="tp" id="tp-fase"><div id="gp" class="plot"></div></div>
+  <div class="tp" id="tp-ener"><div id="ge" class="plot"></div></div>
+  <div class="tp" id="tp-comp">
+    <div class="row"><button class="btn primary" id="hadd">AGREGAR AL HISTORIAL</button><button class="btn" id="hclear">LIMPIAR HISTORIAL</button><button class="btn" id="hcsv">⬇ comparacion_amortiguamiento.xlsx</button></div>
+    <table><thead><tr><th>Corrida</th><th>b</th><th>β</th><th>ζ</th><th>Régimen</th><th>tₛ</th></tr></thead><tbody id="hist"></tbody></table></div>
+  <div class="tp" id="tp-datos"><div class="row"><button class="btn primary" id="csv">⬇ resultados_oscilador.xlsx</button></div>
+    <table><thead><tr><th>t (s)</th><th>x analít.</th><th>x numér.</th><th>v</th><th>Ec</th><th>Ep</th><th>Em</th><th>|error|</th></tr></thead><tbody id="datos"></tbody></table></div>
+</section>
+<script src="{{ url_for('oscilador.static', filename='js/simulator.js') }}"></script>
+</body>
+</html>
