@@ -1,0 +1,33 @@
+Venturi interactivo - simulador (proyecto final)
+
+Instalar:       py -3.14 -m pip install numpy matplotlib
+Interfaz:       py -3.14 ui.py
+Experimentos:   py -3.14 experimentos.py     (crea la carpeta resultados_s9)
+Pruebas:        py -3.14 pruebas.py          (28 pruebas)
+Validacion:     py -3.14 validacion.py
+Consola:        py -3.14 main.py
+(En Mac o Linux use python3 en lugar de py -3.14.)
+
+Funciones:
+  - Conducto coloreado segun la presion, perfiles v(x) y P(x), manometro y
+    curva de dP frente a D2/D1.
+  - Alerta de flujo valido, cavitacion o resultado no valido.
+  - Particulas animadas dentro del conducto: avanzan segun v(x) y van mas
+    rapido en la garganta. Boton "Pausar particulas" / "Animar particulas".
+  - Comparacion de dos escenarios: "Guardar como A" fija la corrida actual
+    (lineas grises discontinuas en v(x), P(x) y punto en la curva de dP).
+    Luego cambie los controles; el resumen muestra A y el cociente dP actual/A.
+    "Quitar A" elimina la comparacion.
+  - Botones de casos, lectura con el cursor y exportacion CSV.
+
+Archivos:
+  physics.py       ecuaciones, presion de vapor y caudal de cavitacion
+  simulation.py    integracion numerica y run_simulation(params)
+  ui.py            interfaz y exportacion CSV
+  experimentos.py  experimentacion numerica
+  figuras_s9.py    figuras de los experimentos (lo usa experimentos.py)
+  validacion.py    validacion preliminar
+  pruebas.py       28 pruebas automaticas
+  main.py          caso patron y convergencia
+
+"Exportar CSV" guarda los archivos en la carpeta resultados.

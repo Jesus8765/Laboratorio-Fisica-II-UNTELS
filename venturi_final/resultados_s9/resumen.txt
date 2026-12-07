@@ -1,0 +1,12 @@
+corridas: 1728
+estados: {'ok': 1600, 'cavitacion': 1, 'no_valido': 127}
+Re_min: 4456.33840657307
+Re_max: 275868.568025952
+v2_max: 78.59503362562734
+dP_min: 2.0446298230324857
+dP_max: 3982643.7028283905
+error_dP_max: 0.09138022274701414
+error_dP_medio: 0.026694971842678397
+error_perfil_max: 0.09138022275641744
+colapso_dif_max: 9.242832335090737e-16
+corridas_escenarios: 110
