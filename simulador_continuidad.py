@@ -27,6 +27,7 @@ interfaz se muestran L/s y kPa por comodidad.
 ==============================================================================
 """
 
+import json
 import math
 
 import numpy as np
@@ -248,6 +249,254 @@ def entrada_doble(sb, etiqueta, clave, vmin, vmax, paso, defecto, fmt,
     return st.session_state[clave]
 
 # ----------------------------------------------------------------------------
+# 3b. ANIMACIÓN HTML5 (los CÁLCULOS se hacen aquí en Python; el HTML solo dibuja)
+# ----------------------------------------------------------------------------
+def perfil_tuberia(D1, D2, v1, rho, P1, tipo, N=121):
+    """Perfiles a lo largo del eje de la tubería (x/L de 0 a 1), calculados con
+    el MISMO modelo físico:  D(x), v(x) = v1*(D1/D)^2  y  P(x) por Bernoulli.
+      - Gradual: tramo recto 1/3, cono lineal 1/3, tramo recto 1/3.
+      - Brusca : escalón en x/L = 0.5.
+    Devuelve listas listas para convertir a JSON (P en kPa)."""
+    xs = np.linspace(0.0, 1.0, N)
+    if tipo.startswith("Gradual"):
+        t = np.clip((xs - 1.0 / 3.0) * 3.0, 0.0, 1.0)        # 0→1 en el cono
+        D = D1 + (D2 - D1) * t
+    else:
+        D = np.where(xs < 0.5, D1, D2)
+    v = v1 * (D1 / D) ** 2                                    # continuidad
+    P = P1 - 0.5 * rho * (v ** 2 - v1 ** 2)                   # Bernoulli (Pa)
+    P_real = None
+    if tipo.startswith("Brusca") and D2 > D1:                 # pérdida de Borda-Carnot
+        perdida = 0.5 * rho * (v1 - v1 * (D1 / D2) ** 2) ** 2
+        P_real = np.where(xs >= 0.5, P - perdida, P)
+    r = lambda a: [round(float(z), 6) for z in a]
+    return {"x": r(xs), "D": r(D), "v": r(v), "P": r(P),
+            "Preal": None if P_real is None else r(P_real)}
+
+
+def datos_animacion(e, tipo, fluido, pvap, c_son):
+    """Paquete de datos (resultados de Python) que consume la animación HTML."""
+    perf = perfil_tuberia(e["D1"], e["D2"], e["v1"], e["rho"], e["P1"], tipo)
+    alertas = []
+    cav = False
+    if e["P2"] <= 0:
+        alertas.append(["err", "P₂ ≤ 0: resultado no físico"])
+        cav = True
+    elif pvap is not None and e["P2"] <= pvap:
+        alertas.append(["err", "Riesgo de CAVITACIÓN (P₂ ≤ presión de vapor)"])
+        cav = True
+    if c_son is not None and e["v2"] / c_son > 0.3:
+        alertas.append(["warn", "Mach > 0.3: incompresibilidad dudosa"])
+    if min(e["Re1"], e["Re2"]) < RE_LAMINAR:
+        alertas.append(["info", "Re < 2300: Bernoulli ideal poco fiel (domina la viscosidad)"])
+    if tipo.startswith("Brusca") and e["D2"] > e["D1"]:
+        alertas.append(["warn", "Expansión brusca: activa «Presión real» para ver la pérdida de Borda–Carnot"])
+    alertas.append(["info", f"Fluido: {fluido} · {tipo}"])
+    datos = {k: e[k] for k in ("D1", "D2", "v1", "v2", "Q", "mdot", "rho", "mu",
+                               "P1", "P2", "dP", "Re1", "Re2")}
+    datos.update(perf)
+    datos.update({"alertas": alertas, "cav": cav, "tipo": tipo, "fluido": fluido})
+    return datos
+
+
+HTML_ANIMACION = r'''<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#0b1422;color:#e8eef6;font:13px/1.4 system-ui,"Segoe UI",Roboto,sans-serif}
+.wrap{padding:8px 4px 14px}
+.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:8px;margin-bottom:10px}
+.chip{background:#12203a;border:1px solid #243558;border-radius:10px;padding:8px 12px}
+.chip span{display:block;font-size:10.5px;color:#8fa3c2;letter-spacing:.06em;font-weight:600}
+.chip b{font-size:15px;color:#7dd3fc;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip i{font-style:normal;font-size:11px;color:#9fb3cf;margin-left:4px;white-space:nowrap}
+.alerts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;min-height:4px}
+.al{padding:3px 11px;border-radius:999px;font-size:12px;font-weight:600}
+.al.err{background:#5b1d1d;color:#ffd6d6}.al.warn{background:#5a4210;color:#ffe6a8}.al.info{background:#173b57;color:#cdeeff}
+canvas{width:100%;display:block;border-radius:12px;background:#0d1a2e;border:1px solid #243558}
+#cv{height:400px;cursor:crosshair}
+.ctl{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:10px 2px;color:#a9bad3}
+.ctl label{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+.ctl input[type=range]{width:120px;accent-color:#38bdf8}
+.ctl input[type=checkbox]{accent-color:#38bdf8}
+button{font:inherit;font-weight:600;color:#06223a;background:#38bdf8;border:0;border-radius:8px;padding:6px 14px;cursor:pointer}
+button:hover{background:#7dd3fc}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.charts canvas{height:170px}
+.hint{color:#7d8fae;font-size:11.5px;margin:6px 2px 0}
+@media(max-width:700px){.charts{grid-template-columns:1fr}}
+</style></head>
+<body><div class="wrap">
+<div class="chips" id="chips"></div>
+<div class="alerts" id="alerts"></div>
+<canvas id="cv"></canvas>
+<div class="ctl">
+  <button id="pp" type="button">Pausar</button>
+  <label>Velocidad de animación <input id="ts" type="range" min="0.2" max="3" step="0.1" value="1"> <b id="tsv">1.0×</b></label>
+  <label><input id="kPres" type="checkbox" checked> Mapa de presión</label>
+  <label><input id="kLin" type="checkbox" checked> Líneas de corriente</label>
+  <label><input id="kMan" type="checkbox" checked> Manómetros</label>
+  <label id="lReal" style="display:none"><input id="kReal" type="checkbox"> Presión real (Borda–Carnot)</label>
+</div>
+<div class="charts"><canvas id="cvv"></canvas><canvas id="cvp"></canvas></div>
+<p class="hint">Pasa el cursor sobre la tubería para leer D, v, P y Re en cada punto. Color de partículas: verde/cian = lento, rojo = rápido. Color del fondo: azul = baja presión, ámbar = alta presión. Todos los valores los calcula Python.</p>
+</div>
+<script>
+(function(){
+const D=__DATOS__;
+const N=D.x.length, $=id=>document.getElementById(id);
+const fmt=(v,d)=>Number(v).toFixed(d);
+function lerp(a,xf){const t=Math.min(1,Math.max(0,xf))*(N-1),i=Math.floor(t),j=Math.min(N-1,i+1);return a[i]+(a[j]-a[i])*(t-i);}
+function regimen(re){return re<2300?"laminar":(re<=4000?"crítico":"turbulento");}
+
+// ---- Tarjetas de datos y alertas (valores de Python) ----
+const chips=[
+ ["CAUDAL Q",fmt(D.Q*1000,4)+" L/s","<i>"+fmt(D.Q,6)+" m³/s</i>"],
+ ["FLUJO MÁSICO",fmt(D.mdot,3)+" kg/s",""],
+ ["VELOCIDAD",fmt(D.v1,3)+" → "+fmt(D.v2,3)+" m/s","<i>×"+fmt(D.v2/D.v1,2)+"</i>"],
+ ["CAÍDA DE PRESIÓN",fmt(D.dP/1000,3)+" kPa","<i>P₂ = "+fmt(D.P2/1000,2)+" kPa</i>"],
+ ["REYNOLDS",fmt(D.Re1,0)+" | "+fmt(D.Re2,0),"<i>"+regimen(D.Re1)+" / "+regimen(D.Re2)+"</i>"],
+ ["DIÁMETROS",fmt(D.D1,3)+" → "+fmt(D.D2,3)+" m","<i>β = "+fmt(D.D2/D.D1,3)+"</i>"]
+];
+$("chips").innerHTML=chips.map(c=>'<div class="chip"><span>'+c[0]+'</span><b>'+c[1]+'</b>'+c[2]+'</div>').join("");
+$("alerts").innerHTML=D.alertas.map(a=>'<div class="al '+a[0]+'">'+a[1]+'</div>').join("");
+if(D.Preal){$("lReal").style.display="flex";}
+
+// ---- Lienzo principal ----
+const cv=$("cv"),ctx=cv.getContext("2d"),cvv=$("cvv"),cvp=$("cvp");
+let W=800,H=400,dpr=1,running=true,ts=1,hoverX=null;
+function fitCanvas(c,h){const r=c.getBoundingClientRect();c.width=r.width*dpr;c.height=h*dpr;c.getContext("2d").setTransform(dpr,0,0,dpr,0,0);return r.width;}
+function fit(){dpr=window.devicePixelRatio||1;W=fitCanvas(cv,400);fitCanvas(cvv,170);fitCanvas(cvp,170);}
+const padL=46,padR=46;
+const Dmax=Math.max(D.D1,D.D2), vmax=Math.max(D.v1,D.v2);
+const gain=Math.min(1,.25+.75*Math.sqrt(vmax/10));
+const cy=270, SC=150/Dmax;
+function Parr(){return ($("kReal").checked&&D.Preal)?D.Preal:D.P;}
+let Pmin=0,Pmax=1;
+function limitesP(){const a=Parr();Pmin=Math.min.apply(null,a);Pmax=Math.max.apply(null,a);}
+function tP(p){return Pmax>Pmin?(p-Pmin)/(Pmax-Pmin):.5;}
+function colP(t,al){return "hsla("+(228-190*t)+",72%,"+(34+10*t)+"%,"+al+")";}
+
+const NP=460,part=[];
+function seed(){part.length=0;for(let i=0;i<NP;i++)part.push({x:Math.random(),f:(Math.random()*2-1)*.9});}
+
+let last=performance.now(),t0=last;
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  limitesP();
+  const pw=W-padL-padR, X=xf=>padL+xf*pw, R=xf=>SC*lerp(D.D,xf)/2;
+  ctx.clearRect(0,0,W,H);
+
+  // Mapa de presión dentro de la tubería
+  const P=Parr(), paso=3;
+  for(let px=0;px<pw;px+=paso){
+    const xf=px/pw, r=R(xf);
+    ctx.fillStyle=$("kPres").checked?colP(tP(lerp(P,xf)),.62):"rgba(56,189,248,.10)";
+    ctx.fillRect(padL+px,cy-r,paso+1,2*r);
+  }
+  // Líneas de corriente
+  if($("kLin").checked){
+    ctx.strokeStyle="rgba(255,255,255,.16)";ctx.lineWidth=1;
+    for(const f of [-.8,-.55,-.28,0,.28,.55,.8]){
+      ctx.beginPath();
+      for(let i=0;i<=160;i++){const xf=i/160;const y=cy+f*R(xf);i?ctx.lineTo(X(xf),y):ctx.moveTo(X(xf),y);}
+      ctx.stroke();
+    }
+  }
+  // Paredes y bridas
+  ctx.strokeStyle="#cfe0f5";ctx.lineWidth=3;ctx.lineJoin="round";
+  for(const s of [-1,1]){ctx.beginPath();for(let i=0;i<=240;i++){const xf=i/240;const y=cy+s*R(xf);i?ctx.lineTo(X(xf),y):ctx.moveTo(X(xf),y);}ctx.stroke();}
+  ctx.fillStyle="#9db4d3";
+  ctx.fillRect(padL-9,cy-R(0)-9,9,2*R(0)+18);
+  ctx.fillRect(padL+pw,cy-R(1)-9,9,2*R(1)+18);
+
+  // Partículas
+  for(const p of part){
+    const v=lerp(D.v,p.x);
+    if(running)p.x+=(240*gain*v/vmax*ts)*dt/pw;
+    if(p.x>1){p.x-=1;p.f=(Math.random()*2-1)*.9;}
+    const s=v/vmax,y=cy+p.f*R(p.x),x=X(p.x),tail=4+16*s;
+    ctx.strokeStyle="hsl("+(200-200*s)+",95%,62%)";ctx.lineWidth=2.4;ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(x-tail,y);ctx.lineTo(x,y);ctx.stroke();
+  }
+
+  // Manómetros (tubos piezométricos) y flechas de velocidad
+  const est=[[.12,"ENTRADA"],[.5,"CENTRO"],[.88,"SALIDA"]];
+  for(const e of est){
+    const xf=e[0],xs=X(xf),yb=cy-R(xf),pv=lerp(P,xf),t=tP(pv);
+    if($("kMan").checked){
+      const hc=22+t*62,yc=yb-hc,yt=Math.min(46,yc-8);
+      ctx.fillStyle="rgba(180,205,235,.08)";ctx.fillRect(xs-8,yt,16,yb-yt);
+      ctx.fillStyle=colP(t,.95);ctx.fillRect(xs-6,yc,12,yb-yc);
+      ctx.strokeStyle="#9db4d3";ctx.lineWidth=1.5;ctx.strokeRect(xs-8,yt,16,yb-yt);
+      ctx.fillStyle="#e8eef6";ctx.font="600 12px system-ui,sans-serif";ctx.textAlign="center";
+      ctx.fillText(fmt(pv/1000,2)+" kPa",xs,yt-8);
+    }
+    const v=lerp(D.v,xf),L=10+70*v/vmax,ya=cy+Dmax*SC/2+34;
+    ctx.strokeStyle="hsl("+(200-200*v/vmax)+",95%,62%)";ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(xs-L/2,ya);ctx.lineTo(xs+L/2-6,ya);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(xs+L/2,ya);ctx.lineTo(xs+L/2-9,ya-5);ctx.lineTo(xs+L/2-9,ya+5);ctx.fill();
+    ctx.fillStyle="#a9bad3";ctx.font="11px system-ui,sans-serif";ctx.textAlign="center";
+    ctx.fillText(e[1]+" · v = "+fmt(v,3)+" m/s",xs,ya+20);
+  }
+  // Cavitación: borde pulsante
+  if(D.cav){const a=.35+.35*Math.sin((now-t0)/220);ctx.strokeStyle="rgba(248,113,113,"+a+")";ctx.lineWidth=4;ctx.strokeRect(2,2,W-4,H-4);}
+
+  // Cursor interactivo
+  if(hoverX!==null){
+    const xf=hoverX,xs=X(xf),Dl=lerp(D.D,xf),vl=lerp(D.v,xf),Pl=lerp(P,xf);
+    ctx.setLineDash([5,4]);ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(xs,16);ctx.lineTo(xs,H-14);ctx.stroke();ctx.setLineDash([]);
+    const lines=["x/L = "+fmt(xf,2),"D = "+fmt(Dl,4)+" m","A = "+fmt(Math.PI*Dl*Dl/4,6)+" m²","v = "+fmt(vl,4)+" m/s","P = "+fmt(Pl/1000,3)+" kPa","Re = "+fmt(D.rho*vl*Dl/D.mu,0)];
+    const bw=150,bh=lines.length*17+12,bx=Math.min(W-bw-6,Math.max(6,xs+12)),by=70;
+    ctx.fillStyle="rgba(8,16,30,.92)";ctx.strokeStyle="#38bdf8";ctx.lineWidth=1;
+    ctx.beginPath();if(ctx.roundRect){ctx.roundRect(bx,by,bw,bh,8);}else{ctx.rect(bx,by,bw,bh);}ctx.fill();ctx.stroke();
+    ctx.fillStyle="#e8eef6";ctx.font="12px ui-monospace,Consolas,monospace";ctx.textAlign="left";
+    lines.forEach((l,i)=>ctx.fillText(l,bx+10,by+20+i*17));
+  }
+  graficas(P);
+  requestAnimationFrame(frame);
+}
+
+// ---- Perfiles v(x) y P(x) ----
+function graficas(P){
+  trazar(cvv,D.v,"Velocidad v(x)  [m/s]","#f87171",1);
+  trazar(cvp,P,"Presión P(x)  [kPa]","#38bdf8",.001);
+}
+function trazar(c,arr,titulo,color,k){
+  const g=c.getContext("2d"),w=c.getBoundingClientRect().width,h=170,m={l:44,r:12,t:28,b:22};
+  g.clearRect(0,0,w,h);
+  let lo=Infinity,hi=-Infinity;for(const a of arr){lo=Math.min(lo,a*k);hi=Math.max(hi,a*k);}
+  if(hi-lo<1e-9){lo-=1;hi+=1;}
+  const pad=(hi-lo)*.1;lo-=pad;hi+=pad;
+  const X=i=>m.l+(i/(N-1))*(w-m.l-m.r),Y=a=>h-m.b-((a*k-lo)/(hi-lo))*(h-m.t-m.b);
+  g.strokeStyle="#223452";g.lineWidth=1;g.fillStyle="#7d8fae";g.font="10.5px system-ui,sans-serif";g.textAlign="right";
+  for(let i=0;i<=3;i++){const val=lo+(hi-lo)*i/3,y=h-m.b-(h-m.t-m.b)*i/3;g.beginPath();g.moveTo(m.l,y);g.lineTo(w-m.r,y);g.stroke();g.fillText(fmt(val,Math.abs(hi)>100?0:2),m.l-5,y+3);}
+  g.beginPath();arr.forEach((a,i)=>i?g.lineTo(X(i),Y(a)):g.moveTo(X(i),Y(a)));
+  g.lineTo(X(N-1),h-m.b);g.lineTo(X(0),h-m.b);g.closePath();g.globalAlpha=.16;g.fillStyle=color;g.fill();g.globalAlpha=1;
+  g.beginPath();arr.forEach((a,i)=>i?g.lineTo(X(i),Y(a)):g.moveTo(X(i),Y(a)));g.strokeStyle=color;g.lineWidth=2.2;g.stroke();
+  g.fillStyle="#cfe0f5";g.font="600 12px system-ui,sans-serif";g.textAlign="left";g.fillText(titulo,m.l,17);
+  g.fillStyle="#7d8fae";g.font="10.5px system-ui,sans-serif";g.textAlign="center";g.fillText("x / L",w/2,h-5);
+  if(hoverX!==null){const i=hoverX*(N-1),xs=X(i),val=lerp(arr,hoverX);
+    g.setLineDash([4,3]);g.strokeStyle="rgba(255,255,255,.6)";g.beginPath();g.moveTo(xs,m.t);g.lineTo(xs,h-m.b);g.stroke();g.setLineDash([]);
+    g.fillStyle="#fff";g.beginPath();g.arc(xs,Y(val),4,0,6.2832);g.fill();
+    g.fillStyle="#e8eef6";g.textAlign=xs>w-90?"right":"left";g.fillText(fmt(val*k,3),xs+(xs>w-90?-8:8),Y(val)-8);}
+}
+
+// ---- Eventos ----
+cv.addEventListener("mousemove",e=>{const r=cv.getBoundingClientRect(),xf=(e.clientX-r.left-padL)/(r.width-padL-padR);hoverX=(xf>=0&&xf<=1)?xf:null;});
+cv.addEventListener("mouseleave",()=>{hoverX=null;});
+$("pp").addEventListener("click",()=>{running=!running;$("pp").textContent=running?"Pausar":"Reanudar";});
+$("ts").addEventListener("input",e=>{ts=parseFloat(e.target.value);$("tsv").textContent=fmt(ts,1)+"×";});
+window.addEventListener("resize",fit);
+fit();seed();requestAnimationFrame(frame);
+})();
+</script></body></html>
+'''
+
+
+# ----------------------------------------------------------------------------
 # 4. INTERFAZ (Streamlit)
 # ----------------------------------------------------------------------------
 def main():
@@ -290,9 +539,9 @@ def main():
     # ---------------- Cálculo ----------------
     e = calcular_estado(D1, D2, v1, rho, mu, P1_kPa * 1000.0)
 
-    tab1, tab2, tab3, tab4, tab5 = st.tabs(
-        ["Resultados", "Geometría", "Sensibilidad", "Validación numérica",
-         "Exportar"])
+    tab1, tab_anim, tab2, tab3, tab4, tab5 = st.tabs(
+        ["Resultados", "Animación", "Geometría", "Sensibilidad",
+         "Validación numérica", "Exportar"])
 
     # ---- Pestaña 1: resultados numéricos y ecuaciones ----
     with tab1:
@@ -341,6 +590,23 @@ def main():
         st.latex(r"Q = A_1 v_1 = A_2 v_2 = \text{cte}")
         st.latex(r"\dot m = \rho Q \qquad v_2 = v_1\left(\frac{D_1}{D_2}\right)^2")
         st.latex(r"P_1 - P_2 = \tfrac{1}{2}\rho\,(v_2^2 - v_1^2)")
+
+    # ---- Pestaña Animación (HTML5 interactivo; cálculos en Python) ----
+    with tab_anim:
+        try:
+            datos = datos_animacion(e, tipo, fluido, pvap, c_son)
+            html = HTML_ANIMACION.replace(
+                "__DATOS__", json.dumps(datos, ensure_ascii=False))
+            if hasattr(st, "iframe"):            # Streamlit reciente
+                st.iframe(html, height=860)
+            else:                                # Streamlit anterior
+                import streamlit.components.v1 as components
+                components.html(html, height=860, scrolling=True)
+        except Exception as exc:  # noqa: BLE001  (el resto del simulador sigue)
+            st.warning(f"No se pudo cargar la animación HTML: {exc}")
+        st.caption("Los cálculos los realiza Python con el mismo modelo; el HTML "
+                   "solo dibuja los resultados. Cambia los parámetros en la barra "
+                   "lateral y la animación se actualiza.")
 
     # ---- Pestaña 2: geometría ----
     with tab2:
