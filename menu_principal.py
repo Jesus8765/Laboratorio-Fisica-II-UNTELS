@@ -74,6 +74,12 @@ PROYECTOS = [
         "descripcion": "Visualización de presión, partículas animadas y alertas de cavitación.",
         "archivo": "venturi_final/ui.py",
     },
+{
+        "titulo": "Laboratorio Virtual 3D - Hidrostática",
+        "autor": "Bryan Mendez Huaman",
+        "descripcion": "Simulación 3D de mecánica de fluidos con gráficas en vivo y exportación.",
+        "archivo": "hidrostatica_3d/laboratorio_3d_hidrostatica.py",
+    },
 ]
 
 # Si es True, los programas de CONSOLA (que usan input()) se abren en una
