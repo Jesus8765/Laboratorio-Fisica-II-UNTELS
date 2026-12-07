@@ -52,7 +52,7 @@ PROYECTOS = [
     {
         "titulo": "Análisis del caudal mediante la ecuación de continuidad y su simulación computacional en Python",
         "autor": "Jesus Quiñones Diaz",
-        "archivo": "simulador_continuidad.py",
+        "archivo": "simulador_continuidad/simulador_continuidad.py",
         "descripcion": "Conservación de la masa en tuberías de sección variable: "
                        "velocidad, caudal, flujo másico y validación numérica.",
     },
@@ -185,7 +185,14 @@ def ejecutar_proyecto(nombre_archivo):
     codigo = leer_codigo(ruta_script)
     try:
         if usa_streamlit(codigo):
-            # 2) Streamlit: se abre en el navegador (sin pedir correo)
+            # 2) Streamlit: crea credenciales vacías para que no pida correo
+            carpeta_st = os.path.join(os.path.expanduser("~"), ".streamlit")
+            os.makedirs(carpeta_st, exist_ok=True)
+            cred_st = os.path.join(carpeta_st, "credentials.toml")
+            if not os.path.exists(cred_st):
+                with open(cred_st, "w", encoding="utf-8") as f:
+                    f.write('[general]\nemail = ""\n')
+
             return subprocess.Popen(
                 [sys.executable, "-m", "streamlit", "run", ruta_script,
                  "--browser.gatherUsageStats", "false"],
