@@ -80,6 +80,12 @@ PROYECTOS = [
         "descripcion": "Simulación 3D de mecánica de fluidos con gráficas en vivo y exportación.",
         "archivo": "hidrostatica_3d/laboratorio_3d_hidrostatica.py",
     },
+{
+        "titulo": "Simulador de materiales mediante curvas esfuerzo-deformación",
+        "autor": "Luis Diego Gutierrez Santillan",
+        "descripcion": "Simulador que representa el comportamiento mecánico de varios materiales mediante sus curvas esfuerzo-	deformación.",
+        "archivo": "SIMULADOR/ui.py",
+    },
 ]
 
 # Si es True, los programas de CONSOLA (que usan input()) se abren en una
