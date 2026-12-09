@@ -104,6 +104,18 @@ PROYECTOS = [
         "descripcion": "",
         "archivo": "simulador_joel/app.py",
     },
+{
+        "titulo": "Simulador y Comparador de Trayectorias en Sistemas Masa-Resorte para Analizar la Influencia de las Condiciones Iniciales en el Movimiento Armónico Simple",
+        "autor": "Jesus Eduardo Lopez Caceres",
+        "descripcion": "Simulador interactivo en Python que compara soluciones analíticas y numéricas (Euler, Euler-Cromer y RK4) del MAS masa-resorte según condiciones iniciales, energía, espacio de fases y convergencia.",
+        "archivo": "MAS/MAS.py",
+    },
+{
+        "titulo": "Simulador Campo Eléctrico",
+        "autor": "Jhony Gerardo Urbina",
+        "descripcion": "",
+        "archivo": "campo_electrico/Electrico3.py"
+    },
 ]
 # Si es True, los programas de CONSOLA (que usan input()) se abren en una
 # ventana de consola propia en Windows, para poder escribir en ellos.
