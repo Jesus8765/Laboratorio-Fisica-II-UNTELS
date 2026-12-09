@@ -60,7 +60,7 @@ PROYECTOS = [
         "titulo": "Simulación de energía elástica almacenada en sistemas de resortes",
         "autor": "John Chura Mamani",
         "archivo": "comp_elasticidad/ui.py",
-        "descripcion": "Una simulación de energía elástica almacenada en sistemas de resortes es una herramienta virtual interactiva que 	permite observar y medir cómo se acumula y transforma la energía mecánica al comprimir o estirar un resorte .",
+        "descripcion": "Una simulación de energía elástica almacenada en sistemas de resortes es una herramienta virtual interactiva que permite observar y medir cómo se acumula y transforma la energía mecánica al comprimir o estirar un resorte .",
     },
    {
         "titulo": "OSCILLA-LAB: Oscilador Amortiguado",
@@ -83,11 +83,28 @@ PROYECTOS = [
 {
         "titulo": "Simulador de materiales mediante curvas esfuerzo-deformación",
         "autor": "Luis Diego Gutierrez Santillan",
-        "descripcion": "Simulador que representa el comportamiento mecánico de varios materiales mediante sus curvas esfuerzo-	deformación.",
+        "descripcion": "Simulador que representa el comportamiento mecánico de varios materiales mediante sus curvas esfuerzo - deformación.",
         "archivo": "SIMULADOR/ui.py",
     },
+{
+        "titulo": "Simulador interactivo de Máquina térmica",
+        "autor": "Luciano Torres Torres",
+        "descripcion": "",
+        "archivo": "Maquina_Termica/simulador.py",
+    },
+{
+        "titulo": "Energía en MAS sincronizada",
+        "autor": "Rubén Levi Jacay Mendoza",
+        "descripcion": "Simulador interactivo de conservación y transferencia de energía (K, U, E) en Movimiento Armónico Simple con validación numérica RK4 vs. Euler.",
+        "archivo": "mas_energia_jacay/energia_mas_jacay.py",
+    },
+{
+        "titulo": "Simulador Elasticidad",
+        "autor": "Joel Campos Ochoa",
+        "descripcion": "",
+        "archivo": "simulador_joel/app.py",
+    },
 ]
-
 # Si es True, los programas de CONSOLA (que usan input()) se abren en una
 # ventana de consola propia en Windows, para poder escribir en ellos.
 ABRIR_CONSOLA_NUEVA = True

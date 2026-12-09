@@ -1,0 +1,57 @@
+/* Superficie de laboratorio clara. La escena y las lecturas comparten el papel. */
+:root {
+  color-scheme: light;
+  font-family: "Segoe UI", Arial, sans-serif;
+  color: #293c33;
+  background: #f3f1e9;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { overflow: hidden; border: 1px solid #dbddd3; border-radius: 8px; background: #f3f1e9; }
+header { padding: 23px 26px 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+small { color: #737e71; font-size: 10px; font-weight: 600; letter-spacing: 1.5px; }
+h2 { font: 600 25px "Segoe UI", Arial, sans-serif; margin: 7px 0; letter-spacing: normal; }
+#status { display: flex; gap: 7px; align-items: center; color: #526d5b; font-size: 11px; white-space: nowrap; }
+#status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #65846a; }
+.viewport { position: relative; height: 430px; }
+#machine { width: 100%; height: 430px; }
+.hint { position: absolute; top: 0; left: 26px; color: #777f74; font-size: 11px; pointer-events: none; }
+.legend { position: absolute; bottom: 10px; left: 26px; display: flex; flex-wrap: wrap; gap: 22px; color: #6c756c; font-size: 11px; pointer-events: none; }
+.legend span { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 3px; display: inline-block; }
+.metal { background: #85918b; }
+.green { background: #42765c; }
+.ochre { background: #b07836; }
+.readings { margin: 2px 26px 0; padding: 19px 0 17px; display: grid; grid-template-columns: 1.1fr 1.3fr 1fr .9fr; gap: 12px; border-top: 1px solid #d6d9cd; border-bottom: 1px solid #d6d9cd; }
+.readings span { display: block; color: #6b766b; font-size: 11px; margin-bottom: 8px; }
+.readings strong { font-size: 23px; font-weight: 600; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; letter-spacing: normal; }
+.readings .secondary strong { font-size: 18px; line-height: 28px; letter-spacing: normal; color: #4f6255; }
+.timeline { margin: 18px 26px 15px; }
+.timeline label { display: flex; justify-content: space-between; font-size: 12px; color: #556352; }
+.timeline output { color: #315a4f; font-weight: 600; font-variant-numeric: tabular-nums; }
+input { width: 100%; accent-color: #426c59; margin: 12px 0 2px; cursor: pointer; }
+.range-labels { display: flex; justify-content: space-between; color: #83897c; font-size: 10px; }
+nav { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 26px 20px; }
+button { border: 1px solid #c9cfc1; background: transparent; color: #425744; border-radius: 5px; padding: 11px 14px; font: 500 12px "Segoe UI", Arial, sans-serif; cursor: pointer; transition: background .15s; }
+button:hover { background: #e6e9de; }
+button:focus-visible, input:focus-visible { outline: 2px solid #b07836; outline-offset: 3px; }
+button.primary { background: #315a4f; color: #fff; border-color: #315a4f; }
+button.primary:hover { background: #264b40; }
+#camera { margin-left: auto; border-color: transparent; color: #72806e; }
+footer { margin: 0 26px; padding: 13px 0 17px; border-top: 1px solid #dfe1d6; display: flex; gap: 8px; flex-wrap: wrap; justify-content: space-between; color: #7a8275; font-size: 10px; }
+#scale { color: #626f5d; }
+#error { margin: 10px 26px; color: #a34825; font-size: 12px; }
+@media(max-width: 550px) {
+  header { padding: 17px 17px 0; }
+  h2 { font-size: 22px; }
+  .readings { grid-template-columns: repeat(2,1fr); margin: 0 17px; row-gap: 15px; }
+  .readings .secondary strong { line-height: 22px; }
+  .viewport, #machine { height: 380px; }
+  .hint, .legend { left: 17px; }
+  .timeline { margin: 16px 17px; }
+  nav { padding: 0 17px 16px; }
+  nav button { flex: 1 1 40%; }
+  #camera { margin: 0; border-color: #c9cfc1; }
+  footer { margin: 0 17px; }
+}
+@media(prefers-reduced-motion: reduce) { button { transition: none; } }

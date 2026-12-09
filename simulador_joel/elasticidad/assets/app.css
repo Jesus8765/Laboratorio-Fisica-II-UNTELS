@@ -1,0 +1,154 @@
+/* Un cuaderno de laboratorio claro: contraste, espacio y materiales sobrios. */
+:root {
+  color-scheme: light;
+  --lab-paper: #f6f5f0;
+  --lab-ink: #26372f;
+  --lab-muted: #65716a;
+  --lab-line: #dce1d8;
+  --lab-green: #315a4f;
+}
+
+.stApp {
+  background: var(--lab-paper);
+  color: var(--lab-ink);
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+
+[data-testid="stHeader"] {
+  background: var(--lab-paper);
+}
+
+[data-testid="stMainBlockContainer"] {
+  max-width: 1600px;
+  padding-top: 2.4rem;
+  padding-bottom: 3rem;
+}
+
+h1 {
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-weight: 600 !important;
+  font-size: clamp(1.8rem, 2.5vw, 2.5rem) !important;
+  letter-spacing: normal;
+  color: var(--lab-ink);
+  padding-top: 0 !important;
+  padding-bottom: 0.35rem !important;
+}
+
+h2, h3 {
+  font-family: "Segoe UI", Arial, sans-serif;
+  color: var(--lab-ink);
+  font-weight: 600 !important;
+  letter-spacing: normal;
+}
+
+h3 {
+  font-size: 1.05rem !important;
+}
+
+[data-testid="stCaptionContainer"] {
+  color: var(--lab-muted);
+  line-height: 1.55;
+}
+
+[data-testid="stSidebar"] {
+  background: #ecefe7;
+  border-right: 1px solid var(--lab-line);
+}
+
+[data-testid="stSidebar"] h2 {
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 1.45rem;
+  font-weight: 600 !important;
+}
+
+[data-testid="stSidebar"] h3 {
+  font-size: 0.95rem !important;
+  padding-bottom: 0.25rem;
+}
+
+[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {
+  gap: 0.8rem;
+}
+
+[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {
+  font-size: 0.86rem;
+}
+
+[data-testid="stSidebar"] hr {
+  margin: 0.65rem 0;
+}
+
+[data-testid="stMetric"] {
+  padding: 0.55rem 0 1.05rem;
+  border-bottom: 2px solid #d3dcd1;
+}
+
+[data-testid="stMetricLabel"] {
+  color: var(--lab-muted);
+  font-size: 0.85rem;
+}
+
+[data-testid="stMetricValue"] {
+  font-family: "Segoe UI", Arial, sans-serif !important;
+  font-size: clamp(1.45rem, 2.1vw, 2rem);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: normal;
+  color: var(--lab-ink);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+button[data-baseweb="tab"] {
+  padding: 0.8rem 0.2rem;
+  color: var(--lab-muted);
+}
+
+button[data-baseweb="tab"][aria-selected="true"] {
+  color: var(--lab-green);
+}
+
+[data-baseweb="tab-list"] {
+  gap: 1.6rem;
+}
+
+[data-testid="stExpander"] {
+  border-color: var(--lab-line);
+  background: transparent;
+  border-radius: 6px;
+}
+
+[data-testid="stButton"] button,
+[data-testid="stDownloadButton"] button {
+  border-radius: 5px;
+  box-shadow: none;
+  font-weight: 500;
+}
+
+[data-testid="stAlert"] {
+  border-radius: 6px;
+}
+
+iframe {
+  border-radius: 8px;
+}
+
+/* En paneles estrechos cada visual necesita el ancho completo. */
+@media (max-width: 900px) {
+  [data-testid="stTabs"] [data-testid="stHorizontalBlock"] {
+    flex-wrap: wrap;
+  }
+  [data-testid="stTabs"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+}
+
+@media (max-width: 768px) {
+  [data-testid="stMainBlockContainer"] {
+    padding-top: 1.4rem;
+  }
+  [data-baseweb="tab-list"] {
+    gap: 0.8rem;
+  }
+}

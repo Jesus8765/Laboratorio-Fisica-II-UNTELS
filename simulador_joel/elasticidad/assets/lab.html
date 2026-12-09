@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>/* LAB_CSS */</style></head>
+<body><main aria-label="Máquina virtual de ensayo de tracción">
+<header><div><small>EL EQUIPO</small><h2>Máquina de tracción</h2></div><span id="status" role="status">Preparado</span></header>
+<div class="viewport"><div id="machine" role="img" aria-label="Máquina 3D con probeta, mordazas y extensómetro. Arrastra para girar."></div><p class="hint">Puedes girar el equipo con el ratón</p><div class="legend"><span><i class="metal"></i>Probeta</span><span><i class="green"></i>Medición</span><span><i class="ochre"></i>Fuerza</span></div></div>
+<section class="readings" aria-label="Lecturas durante la carga"><div><span>Carga aplicada</span><strong id="force">—</strong></div><div><span>Alargamiento real</span><strong id="elongation">—</strong></div><div class="secondary"><span>Esfuerzo</span><strong id="stress">—</strong></div><div class="secondary"><span>Deformación ε</span><strong id="strain">—</strong></div></section>
+<div class="timeline"><label for="load">Recorrido de carga <output id="percentage">0 %</output></label><input id="load" type="range" min="0" max="40" step="1" value="0" aria-label="Fracción de carga aplicada"><div class="range-labels" aria-hidden="true"><span>Sin carga</span><span>Carga final</span></div></div>
+<nav aria-label="Control del ensayo"><button id="play" class="primary">Iniciar / continuar</button><button id="pause">Pausa</button><button id="reset">Reiniciar</button><button id="camera">Restablecer vista</button></nav>
+<footer><span id="scale"></span><span>Modelo esquemático · carga cuasiestática</span></footer><p id="error" role="alert" hidden></p>
+</main><script>/* PLOTLY_LIBRARY */</script><script id="lab-data" type="application/json">/* LAB_DATA */</script><script>/* LAB_JS */</script></body></html>
