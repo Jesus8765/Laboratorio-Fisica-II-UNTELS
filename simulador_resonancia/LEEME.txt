@@ -1,0 +1,5 @@
+SIMULADOR DE RESONANCIA
+Archivo principal: main.py
+Librerías (pip): customtkinter, numpy, matplotlib   ->   pip install -r requirements.txt
+Ejecutar: python main.py
+Motor físico (todos los cálculos): fisica.py

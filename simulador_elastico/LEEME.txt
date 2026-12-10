@@ -1,0 +1,26 @@
+SIMULADOR DE ENSAYOS DE ACERO Y PREDICCION DEL LIMITE ELASTICO
+Autor: Rossell Sebastian Celestino Ochoa
+
+ARCHIVO PRINCIPAL (el que arranca la simulacion):  app.py
+LIBRERIAS (pip):  streamlit, numpy, matplotlib, pandas
+
+COMO EJECUTAR
+  1) pip install -r requirements.txt
+  2) streamlit run app.py        (tambien funciona:  python app.py)
+
+ESTRUCTURA
+  app.py      Interfaz (Streamlit + Matplotlib). Solo dibuja.
+  motor.py    Motor fisico: toda la logica y formulas en Python (numpy).
+
+MODO 1 - TRACCION (curva sigma-epsilon de ingenieria, por tramos)
+  elastico: sigma = E*eps | fluencia: sigma = sigma_y | endurecimiento y
+  estriccion hasta la rotura. F = sigma*A ; dL = eps*L ; U = A*L*Int(sigma d eps)
+  Fy = sigma_y*A ; FS = Fy/F
+
+MODO 2 - FLEXION (viga simplemente apoyada, pesos puntuales, Euler-Bernoulli)
+  RA, RB, V(x), M(x) ; I = pi*d^4/64 ; sigma = M*c/I ; My = sigma_y*I/c ;
+  Mp = sigma_y*d^3/6 ; deflexion por superposicion (exacta para cargas puntuales).
+
+Datos de los aceros: valores TIPICOS de referencia (A36, AISI 1045 laminado,
+A572 Gr.50), E = 200 GPa. La zona posterior a la fluencia es un modelo
+didactico; los ensayos reales varian entre lotes.

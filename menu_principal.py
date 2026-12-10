@@ -116,6 +116,18 @@ PROYECTOS = [
         "descripcion": "",
         "archivo": "campo_electrico/Electrico3.py"
     },
+{
+        "titulo": "Predicción del límite elástico mediante simulación de esfuerzos mecánicos en barras de acero estructural",
+        "autor": "Sebastian Rossell Celestino Ochoa",
+        "descripcion": "Predice el límite elástico y la carga crítica de barras de acero con curva σ–ε y flexión",
+        "archivo": "simulador_elastico/app.py"
+    },
+{
+        "titulo": "Resonancia en un sistema masa–resorte–amortiguador: efecto del amortiguamiento",
+        "autor": "Nicol Lucia Leon Huarocc",
+        "descripcion": "Simulador interactivo que muestra cómo el coeficiente de amortiguamiento modifica la frecuencia ",
+        "archivo": "simulador_resonancia/main.py"
+    },
 ]
 # Si es True, los programas de CONSOLA (que usan input()) se abren en una
 # ventana de consola propia en Windows, para poder escribir en ellos.
