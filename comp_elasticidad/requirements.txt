@@ -1,6 +1,0 @@
-streamlit>=1.40
-numpy
-pandas
-plotly
-matplotlib
-fpdf2
