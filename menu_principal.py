@@ -134,6 +134,12 @@ PROYECTOS = [
         "descripcion": "Simulador de la flecha de una viga elástica (voladizo o simplemente apoyada) según su geometría, con comparación contra la solución analítica.",
         "archivo": "viga_deformable/ui.py"
     },
+{
+        "titulo": "Cuerdas Tirantes",
+        "autor": "Paolo Lopez Chinguel",
+        "descripcion": "",
+        "archivo": "cuerdas_tirantes/cuerdas_tirantes.py"
+    },
 ]
 # Si es True, los programas de CONSOLA (que usan input()) se abren en una
 # ventana de consola propia en Windows, para poder escribir en ellos.
@@ -250,12 +256,13 @@ def ejecutar_proyecto(nombre_archivo):
                 [sys.executable, "-m", "streamlit", "run", ruta_script,
                  "--browser.gatherUsageStats", "false"],
                 cwd=carpeta_trabajo)
+
         # 3) Programa independiente (escritorio o consola)
-        flags = 0
-        if ABRIR_CONSOLA_NUEVA and sys.platform.startswith("win") and es_consola(codigo):
-            flags = subprocess.CREATE_NEW_CONSOLE
-        return subprocess.Popen([sys.executable, ruta_script],
-                                cwd=carpeta_trabajo, creationflags=flags)
+        flags = subprocess.CREATE_NEW_CONSOLE if sys.platform.startswith("win") else 0
+        return subprocess.Popen(
+            [sys.executable, ruta_script],
+            cwd=carpeta_trabajo,
+            creationflags=flags)
     except Exception as exc:  # noqa: BLE001
         messagebox.showerror("No se pudo ejecutar", f"{nombre_archivo}\n\n{exc}")
         return None
