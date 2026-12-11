@@ -1,323 +1,765 @@
-# ==============================================================================
-# MÓDULO COMPUTACIONAL: energia_mas_jacay.py
-# TEMA: Análisis computacional de energía en sistemas oscilatorios armónicos
-# MÓDULO: Energía en MAS sincronizada (Laboratorio de Oscilaciones y Ondas)
-# AUTOR: JACAY MENDOZA, RUBÉN LEVI (Código: 2513110403 - Grupo G2 - UNTELS)
-# DOCENTE ASESOR: Dr. José Antonio Manco Chávez | Física II (CBR0306)
-# ==============================================================================
-
-import csv
 import os
+import csv
 import tkinter as tk
 from tkinter import ttk, messagebox
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.animation import FuncAnimation
+from matplotlib.patches import Rectangle
 
 
-def run_simulation(params: dict) -> dict:
-    """
-    Motor de cálculo físico y numérico 100% en Python (SI).
-    Compatible tanto con invocación externa del lanzador integrador como con la GUI.
-    """
-    m = float(params.get("m", 1.0))          # kg
-    k = float(params.get("k", 16.0))         # N/m
-    A = float(params.get("A", 0.25))         # m
-    phi = float(params.get("phi", 0.0))      # rad
-    t_max = float(params.get("t_max", 6.2832))  # s
-    dt = float(params.get("dt", 0.01))       # s
+def run_simulation(params):
+    """Calcula cinemática y energías (K, U, E) de un MAS ideal en unidades SI."""
+    m = float(params["m"])
+    k = float(params["k"])
+    A = float(params["A"])
+    phi = float(params.get("phi", 0.0))
+    t_max = float(params.get("t_max", 10.0))
+    dt = float(params.get("dt", 0.02))
 
-    if m <= 0.0 or k <= 0.0:
-        raise ValueError("La masa (m) y la rigidez (k) deben ser mayores a 0.")
-    if A < 0.0 or t_max <= 0.0 or dt <= 0.0:
-        raise ValueError("La amplitud A >= 0, t_max > 0 y dt > 0 son obligatorios.")
+    if m <= 0 or k <= 0 or A <= 0:
+        raise ValueError("m, k y A deben ser mayores que cero (unidades SI).")
+    if t_max <= 0 or dt <= 0 or dt >= t_max:
+        raise ValueError("Revisa t_max y dt: deben ser positivos y dt < t_max.")
 
-    omega_0 = np.sqrt(k / m)                 # Frecuencia angular natural [rad/s]
-    periodo_T = 2.0 * np.pi / omega_0        # Período [s]
-    E_teorica = 0.5 * k * (A ** 2)           # Energía mecánica total invariante [J]
+    omega = np.sqrt(k / m)
+    periodo = 2.0 * np.pi / omega
+    frecuencia = 1.0 / periodo
+    e_max = 0.5 * k * (A ** 2)
+    v_max = omega * A
+    a_max = (omega ** 2) * A
 
-    t = np.arange(0.0, t_max + dt, dt)
-    N = len(t)
+    t = np.arange(0.0, t_max + dt * 0.5, dt)
+    x = A * np.cos(omega * t + phi)
+    v = -A * omega * np.sin(omega * t + phi)
+    a = -A * (omega ** 2) * np.cos(omega * t + phi)
 
-    # 1. Solución Analítica Cerrada
-    x_an = A * np.cos(omega_0 * t + phi)
-    v_an = -A * omega_0 * np.sin(omega_0 * t + phi)
-    K_an = 0.5 * m * (v_an ** 2)
-    U_an = 0.5 * k * (x_an ** 2)
-    E_an = K_an + U_an
+    K = 0.5 * m * (v ** 2)
+    U = 0.5 * k * (x ** 2)
+    E = K + U
 
-    # 2. Integración Numérica: Euler Explícito vs. Runge-Kutta 4 (RK4)
-    x_eu, v_eu = np.zeros(N), np.zeros(N)
-    x_rk, v_rk = np.zeros(N), np.zeros(N)
-    x_eu[0] = x_rk[0] = A * np.cos(phi)
-    v_eu[0] = v_rk[0] = -A * omega_0 * np.sin(phi)
-
-    for n in range(N - 1):
-        # Euler Explícito O(dt)
-        x_eu[n + 1] = x_eu[n] + dt * v_eu[n]
-        v_eu[n + 1] = v_eu[n] + dt * (-(omega_0 ** 2) * x_eu[n])
-
-        # Runge-Kutta de 4to Orden O(dt^4)
-        k1_x, k1_v = v_rk[n], -(omega_0 ** 2) * x_rk[n]
-        k2_x = v_rk[n] + 0.5 * dt * k1_v
-        k2_v = -(omega_0 ** 2) * (x_rk[n] + 0.5 * dt * k1_x)
-        k3_x = v_rk[n] + 0.5 * dt * k2_v
-        k3_v = -(omega_0 ** 2) * (x_rk[n] + 0.5 * dt * k2_x)
-        k4_x = v_rk[n] + dt * k3_v
-        k4_v = -(omega_0 ** 2) * (x_rk[n] + dt * k3_x)
-
-        x_rk[n + 1] = x_rk[n] + (dt / 6.0) * (k1_x + 2 * k2_x + 2 * k3_x + k4_x)
-        v_rk[n + 1] = v_rk[n] + (dt / 6.0) * (k1_v + 2 * k2_v + 2 * k3_v + k4_v)
-
-    K_eu = 0.5 * m * (v_eu ** 2)
-    U_eu = 0.5 * k * (x_eu ** 2)
-    E_eu = K_eu + U_eu
-
-    K_rk = 0.5 * m * (v_rk ** 2)
-    U_rk = 0.5 * k * (x_rk ** 2)
-    E_rk = K_rk + U_rk
-
-    err_abs_eu = np.abs(E_eu - E_teorica)
-    err_abs_rk = np.abs(E_rk - E_teorica)
-
-    rmse_eu = float(np.sqrt(np.mean((E_eu - E_teorica) ** 2)))
-    rmse_rk = float(np.sqrt(np.mean((E_rk - E_teorica) ** 2)))
+    error_E = np.abs(E - e_max)
+    rmse_E = float(np.sqrt(np.mean((E - e_max) ** 2)))
+    max_error_E = float(np.max(error_E))
+    conservacion_pct = float(max(0.0, 100.0 * (1.0 - max_error_E / max(e_max, 1e-12))))
 
     return {
         "params": {"m": m, "k": k, "A": A, "phi": phi, "t_max": t_max, "dt": dt},
-        "omega_0": float(omega_0),
-        "periodo_T": float(periodo_T),
-        "E_teorica": float(E_teorica),
+        "omega": float(omega),
+        "periodo": float(periodo),
+        "frecuencia": float(frecuencia),
+        "E_max": float(e_max),
+        "v_max": float(v_max),
+        "a_max": float(a_max),
+        "rmse_E": rmse_E,
+        "max_error_E": max_error_E,
+        "conservacion_pct": conservacion_pct,
         "t": t,
-        "x_an": x_an, "v_an": v_an, "K_an": K_an, "U_an": U_an, "E_an": E_an,
-        "x_eu": x_eu, "v_eu": v_eu, "K_eu": K_eu, "U_eu": U_eu, "E_eu": E_eu,
-        "x_rk": x_rk, "v_rk": v_rk, "K_rk": K_rk, "U_rk": U_rk, "E_rk": E_rk,
-        "err_abs_eu": err_abs_eu, "err_abs_rk": err_abs_rk,
-        "rmse_euler": rmse_eu, "rmse_rk4": rmse_rk
+        "x": x,
+        "v": v,
+        "a": a,
+        "K": K,
+        "U": U,
+        "E": E,
+        "error_E": error_E,
     }
 
 
-class SimuladorEnergiaMASApp:
-    """Interfaz Gráfica Interactiva en Tkinter + Matplotlib embebido."""
+def _encontrar_picos_locales(valores):
+    """Devuelve índices de máximos locales en la serie temporal."""
+    n = len(valores)
+    if n == 0:
+        return np.array([], dtype=int)
+    if n == 1:
+        return np.array([0], dtype=int)
+
+    picos = []
+    if valores[0] >= valores[1]:
+        picos.append(0)
+    for i in range(1, n - 1):
+        if valores[i] >= valores[i - 1] and valores[i] >= valores[i + 1]:
+            picos.append(i)
+    if valores[-1] >= valores[-2]:
+        picos.append(n - 1)
+    return np.array(picos, dtype=int)
+
+
+def clasificar_estado_fisico(xi, ki, ui, A, e_max, es_k_max=False, es_u_max=False):
+    if es_u_max and (not es_k_max or ui >= ki):
+        return "U máx"
+    if es_k_max:
+        return "K máx"
+
+    tol_e = max(e_max * 0.03, 1e-6)
+    ratio_a = abs(xi) / max(A, 1e-9)
+    if abs(ui - e_max) <= tol_e or ratio_a >= 0.96:
+        return "U máx"
+    if abs(ki - e_max) <= tol_e or ratio_a <= 0.04:
+        return "K máx"
+    if ui > ki:
+        return "Predomina U"
+    return "Predomina K"
+
+
+def exportar_csv(data, filepath):
+    with open(filepath, mode="w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(["t_s", "x_m", "v_m_s", "a_m_s2", "K_J", "U_J", "E_J", "error_E_J", "estado_fisico"])
+        A = data["params"]["A"]
+        e_max = data["E_max"]
+        for ti, xi, vi, ai, ki, ui, ei, erri in zip(
+            data["t"], data["x"], data["v"], data["a"],
+            data["K"], data["U"], data["E"], data["error_E"]
+        ):
+            estado = clasificar_estado_fisico(xi, ki, ui, A, e_max)
+            writer.writerow([
+                f"{ti:.6f}", f"{xi:.6f}", f"{vi:.6f}", f"{ai:.6f}",
+                f"{ki:.8f}", f"{ui:.8f}", f"{ei:.8f}", f"{erri:.3e}", estado
+            ])
+
+
+class SimuladorMASVertical:
+    PALETA = {
+        "bg_main": "#0B1120",
+        "bg_panel": "#111827",
+        "bg_plot": "#0F172A",
+        "bg_entry": "#1E293B",
+        "border": "#38BDF8",
+        "border_soft": "#334155",
+        "text_main": "#F8FAFC",
+        "text_muted": "#94A3B8",
+        "accent": "#38BDF8",
+        "accent_hover": "#0284C7",
+        "k_color": "#F59E0B",
+        "u_color": "#60A5FA",
+        "e_color": "#F8FAFC",
+        "x_color": "#34D399",
+        "emax_line": "#A78BFA",
+        "marker": "#FB7185",
+    }
+
+    MAX_DRAG_A = 0.50
+    PASOS_PARAMETROS = {
+        "m": 0.1,
+        "k": 1.0,
+        "A": 0.02,
+        "phi": 0.25,
+        "t_max": 1.0,
+    }
 
     def __init__(self, root):
         self.root = root
-        self.root.title("Física II UNTELS | Energía en MAS Sincronizada — Rubén Jacay")
-        self.root.geometry("1120x680")
-        self.root.configure(bg="#F4F6F9")
-        self.ani = None
-        self.resultados = None
+        self.root.title("Energía en MAS sincronizada (Vertical Interactivo) — Física II")
+        self.root.geometry("1320x760")
+        self.root.minsize(1080, 650)
+        self.root.configure(bg=self.PALETA["bg_main"])
 
-        self._construir_ui()
-        self.ejecutar_simulacion()
+        self.anim = None
+        self.is_paused = False
+        self.is_dragging = False
+        self.current_data = None
+        self.current_x_pos = -0.25
+        self.limite_y = 0.65
+        self._last_ui_update = -1
+        self.btn_pausa = None
 
-    def _construir_ui(self):
-        panel_ctrl = tk.Frame(self.root, bg="#FFFFFF", width=290, padx=14, pady=14, relief=tk.RIDGE, bd=1)
-        panel_ctrl.pack(side=tk.LEFT, fill=tk.Y, padx=8, pady=8)
+        self._configurar_estilos()
+        self._build_ui()
+        self._conectar_eventos_raton()
+        self.actualizar_simulacion()
 
-        tk.Label(panel_ctrl, text="PARÁMETROS FÍSICOS (SI)", font=("Arial", 11, "bold"),
-                 bg="#FFFFFF", fg="#0F2C59").pack(anchor="w", pady=(0, 8))
+    def _configurar_estilos(self):
+        p = self.PALETA
+        style = ttk.Style(self.root)
+        try:
+            style.theme_use("clam")
+        except tk.TclError:
+            pass
 
-        self.vars = {}
+        style.configure(
+            "Treeview",
+            background="#162033",
+            foreground="#F8FAFC",
+            fieldbackground="#162033",
+            bordercolor=p["border_soft"],
+            rowheight=21,
+            font=("Segoe UI", 9),
+        )
+        style.configure(
+            "Treeview.Heading",
+            background="#1E293B",
+            foreground="#38BDF8",
+            bordercolor=p["border_soft"],
+            font=("Segoe UI", 9, "bold"),
+        )
+        style.map("Treeview", background=[("selected", "#0369A1")], foreground=[("selected", "#FFFFFF")])
+
+    def _ajustar_parametro(self, key, signo):
+        paso = self.PASOS_PARAMETROS.get(key, 0.1)
+        try:
+            actual = float(self.vars[key].get())
+        except ValueError:
+            actual = 0.0
+
+        nuevo = actual + signo * paso
+        if key in ("m", "k", "A", "t_max"):
+            minimo = 0.02 if key == "A" else 0.1
+            nuevo = max(minimo, nuevo)
+
+        if key == "A":
+            self.vars[key].set(f"{nuevo:.3f}")
+        elif key == "phi":
+            self.vars[key].set(f"{nuevo:.4f}")
+        else:
+            self.vars[key].set(f"{nuevo:.2f}")
+
+        self.actualizar_simulacion()
+
+    def _build_ui(self):
+        p = self.PALETA
+        main_frame = tk.Frame(self.root, bg=p["bg_main"])
+        main_frame.pack(fill=tk.BOTH, expand=True, padx=8, pady=8)
+
+        left_holder = tk.Frame(main_frame, bg=p["bg_main"], width=265)
+        left_holder.pack(side=tk.LEFT, fill=tk.Y, padx=(0, 8))
+        left_holder.pack_propagate(False)
+
+        left_panel = tk.LabelFrame(
+            left_holder,
+            text="Parámetros SI y Análisis",
+            bg=p["bg_panel"],
+            fg=p["accent"],
+            font=("Segoe UI", 10, "bold"),
+            bd=1,
+            relief=tk.SOLID,
+            padx=8,
+            pady=6,
+        )
+        left_panel.pack(fill=tk.BOTH, expand=True)
+
+        tk.Label(
+            left_panel,
+            text="Arrastra la masa azul o usa - / +.",
+            bg=p["bg_panel"],
+            fg=p["x_color"],
+            font=("Segoe UI", 9, "bold"),
+            justify=tk.LEFT,
+            wraplength=235,
+        ).pack(anchor=tk.W, pady=(0, 6))
+
+        self.vars = {
+            "m": tk.StringVar(value="1.00"),
+            "k": tk.StringVar(value="16.00"),
+            "A": tk.StringVar(value="0.250"),
+            "phi": tk.StringVar(value="3.1416"),
+            "t_max": tk.StringVar(value="10.00"),
+        }
+
         campos = [
-            ("Masa m (kg):", "m", "1.0"),
-            ("Rigidez k (N/m):", "k", "16.0"),
-            ("Amplitud A (m):", "A", "0.25"),
-            ("Fase inicial φ (rad):", "phi", "0.0"),
-            ("Tiempo total t_max (s):", "t_max", "6.2832"),
-            ("Paso temporal Δt (s):", "dt", "0.01"),
+            ("m [kg]:", "m"),
+            ("k [N/m]:", "k"),
+            ("A [m]:", "A"),
+            ("φ [rad]:", "phi"),
+            ("t_max [s]:", "t_max"),
         ]
-        for etiqueta, clave, defecto in campos:
-            tk.Label(panel_ctrl, text=etiqueta, font=("Arial", 10), bg="#FFFFFF").pack(anchor="w", pady=(4, 0))
-            var = tk.StringVar(value=defecto)
-            self.vars[clave] = var
-            ttk.Entry(panel_ctrl, textvariable=var, width=24).pack(anchor="w", pady=(1, 3))
 
-        ttk.Button(panel_ctrl, text="▶ Simular y Actualizar", command=self.ejecutar_simulacion).pack(fill=tk.X, pady=(10, 4))
-        ttk.Button(panel_ctrl, text="🎬 Animar MAS Sincronizado", command=self.iniciar_animacion).pack(fill=tk.X, pady=4)
-        ttk.Button(panel_ctrl, text="📈 Ver Convergencia (RMSE)", command=self.mostrar_convergencia).pack(fill=tk.X, pady=4)
-        ttk.Button(panel_ctrl, text="💾 Exportar Datos (.CSV)", command=self.exportar_csv).pack(fill=tk.X, pady=4)
+        for label_txt, key in campos:
+            row = tk.Frame(left_panel, bg=p["bg_panel"])
+            row.pack(fill=tk.X, pady=2)
+            tk.Label(
+                row,
+                text=label_txt,
+                bg=p["bg_panel"],
+                fg=p["text_main"],
+                font=("Segoe UI", 9),
+                anchor=tk.W,
+            ).pack(side=tk.LEFT)
 
-        ttk.Separator(panel_ctrl, orient="horizontal").pack(fill=tk.X, pady=10)
-        tk.Label(panel_ctrl, text="MÉTRICAS DE VALIDACIÓN", font=("Arial", 10, "bold"),
-                 bg="#FFFFFF", fg="#0F2C59").pack(anchor="w")
+            ctrl_box = tk.Frame(row, bg=p["bg_panel"])
+            ctrl_box.pack(side=tk.RIGHT)
 
-        self.lbl_info = tk.Label(panel_ctrl, text="", font=("Consolas", 9), bg="#F8F9FA",
-                                 justify=tk.LEFT, anchor="nw", padx=6, pady=6, relief=tk.SUNKEN)
-        self.lbl_info.pack(fill=tk.BOTH, expand=True, pady=(6, 0))
+            tk.Button(
+                ctrl_box,
+                text="-",
+                width=2,
+                bg="#1E293B",
+                fg=p["text_main"],
+                activebackground="#334155",
+                activeforeground="#FFFFFF",
+                relief=tk.FLAT,
+                font=("Segoe UI", 8, "bold"),
+                command=lambda k_name=key: self._ajustar_parametro(k_name, -1),
+            ).pack(side=tk.LEFT, padx=(0, 2))
 
-        panel_graf = tk.Frame(self.root, bg="#FFFFFF", relief=tk.RIDGE, bd=1)
-        panel_graf.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True, padx=(0, 8), pady=8)
+            tk.Entry(
+                ctrl_box,
+                textvariable=self.vars[key],
+                width=7,
+                justify=tk.RIGHT,
+                bg=p["bg_entry"],
+                fg=p["text_main"],
+                insertbackground=p["text_main"],
+                relief=tk.FLAT,
+                font=("Segoe UI", 9),
+            ).pack(side=tk.LEFT)
 
-        self.fig = plt.Figure(figsize=(8.0, 6.2), dpi=100)
-        self.canvas = FigureCanvasTkAgg(self.fig, master=panel_graf)
+            tk.Button(
+                ctrl_box,
+                text="+",
+                width=2,
+                bg="#1E293B",
+                fg=p["text_main"],
+                activebackground="#334155",
+                activeforeground="#FFFFFF",
+                relief=tk.FLAT,
+                font=("Segoe UI", 8, "bold"),
+                command=lambda k_name=key: self._ajustar_parametro(k_name, 1),
+            ).pack(side=tk.LEFT, padx=(2, 0))
+
+        tk.Frame(left_panel, bg=p["border_soft"], height=1).pack(fill=tk.X, pady=6)
+        tk.Label(
+            left_panel,
+            text="Energía Máxima y Conservación",
+            bg=p["bg_panel"],
+            fg=p["accent"],
+            font=("Segoe UI", 9, "bold"),
+        ).pack(anchor=tk.W)
+
+        self.lbl_emax = tk.Label(
+            left_panel, text="E_máx = 1/2·k·A²: -- J",
+            bg=p["bg_panel"], fg=p["text_main"], font=("Segoe UI", 9), anchor=tk.W, justify=tk.LEFT, wraplength=235
+        )
+        self.lbl_emax.pack(anchor=tk.W, pady=1)
+
+        self.lbl_vmax = tk.Label(
+            left_panel, text="v_máx (en x=0): -- m/s",
+            bg=p["bg_panel"], fg=p["text_muted"], font=("Segoe UI", 8), anchor=tk.W, justify=tk.LEFT, wraplength=235
+        )
+        self.lbl_vmax.pack(anchor=tk.W, pady=1)
+
+        self.lbl_amax = tk.Label(
+            left_panel, text="a_máx (en ±A): -- m/s²",
+            bg=p["bg_panel"], fg=p["text_muted"], font=("Segoe UI", 8), anchor=tk.W, justify=tk.LEFT, wraplength=235
+        )
+        self.lbl_amax.pack(anchor=tk.W, pady=1)
+
+        self.lbl_cons = tk.Label(
+            left_panel, text="Conservación E: -- % | ΔE_máx: --",
+            bg=p["bg_panel"], fg=p["text_muted"], font=("Segoe UI", 8), anchor=tk.W, justify=tk.LEFT, wraplength=235
+        )
+        self.lbl_cons.pack(anchor=tk.W, pady=1)
+
+        tk.Frame(left_panel, bg=p["border_soft"], height=1).pack(fill=tk.X, pady=6)
+        tk.Label(
+            left_panel,
+            text="Lectura en Tiempo Real",
+            bg=p["bg_panel"],
+            fg=p["accent"],
+            font=("Segoe UI", 9, "bold"),
+        ).pack(anchor=tk.W)
+
+        self.lbl_inst = tk.Label(
+            left_panel, text="t = 0.00 s | x = -- m",
+            bg=p["bg_panel"], fg=p["text_main"], font=("Segoe UI", 9), anchor=tk.W, justify=tk.LEFT, wraplength=235
+        )
+        self.lbl_inst.pack(anchor=tk.W, pady=1)
+
+        self.lbl_ku = tk.Label(
+            left_panel, text="K = -- J | U = -- J",
+            bg=p["bg_panel"], fg=p["text_main"], font=("Segoe UI", 9), anchor=tk.W, justify=tk.LEFT, wraplength=235
+        )
+        self.lbl_ku.pack(anchor=tk.W, pady=1)
+
+        self.lbl_fase_fisica = tk.Label(
+            left_panel, text="Estado: --",
+            bg=p["bg_panel"], fg=p["x_color"], font=("Segoe UI", 9, "bold"), anchor=tk.W, justify=tk.LEFT, wraplength=235
+        )
+        self.lbl_fase_fisica.pack(anchor=tk.W, pady=2)
+
+        tk.Frame(left_panel, bg=p["border_soft"], height=1).pack(fill=tk.X, pady=6)
+
+        tk.Button(
+            left_panel, text="Simular / Aplicar Valores",
+            bg="#0369A1", fg="#FFFFFF", activebackground=p["accent_hover"], activeforeground="#FFFFFF",
+            relief=tk.FLAT, font=("Segoe UI", 9, "bold"), pady=4, command=self.actualizar_simulacion
+        ).pack(fill=tk.X, pady=2)
+
+        self.btn_pausa = tk.Button(
+            left_panel, text="Pausar Animación",
+            bg="#1E293B", fg=p["text_main"], activebackground="#334155", activeforeground="#FFFFFF",
+            relief=tk.FLAT, font=("Segoe UI", 9), pady=4, command=self.toggle_animacion
+        ).pack(fill=tk.X, pady=2)
+
+        tk.Button(
+            left_panel, text="Exportar CSV",
+            bg="#1E293B", fg=p["text_main"], activebackground="#334155", activeforeground="#FFFFFF",
+            relief=tk.FLAT, font=("Segoe UI", 9), pady=4, command=self.guardar_csv
+        ).pack(fill=tk.X, pady=2)
+
+        right_panel = tk.Frame(main_frame, bg=p["bg_main"])
+        right_panel.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True)
+        right_panel.grid_rowconfigure(0, weight=3)
+        right_panel.grid_rowconfigure(1, weight=2)
+        right_panel.grid_columnconfigure(0, weight=1)
+
+        plots_frame = tk.Frame(right_panel, bg=p["bg_main"])
+        plots_frame.grid(row=0, column=0, sticky="nsew")
+
+        self.fig = plt.Figure(figsize=(9.5, 4.2), dpi=100, facecolor=p["bg_main"])
+        gs = self.fig.add_gridspec(2, 2, width_ratios=[0.75, 1.5], height_ratios=[1.0, 1.15], hspace=0.45, wspace=0.25)
+
+        self.ax_anim = self.fig.add_subplot(gs[:, 0])
+        self.ax_xt = self.fig.add_subplot(gs[0, 1])
+        self.ax_energy = self.fig.add_subplot(gs[1, 1])
+
+        self.canvas = FigureCanvasTkAgg(self.fig, master=plots_frame)
+        self.canvas.get_tk_widget().configure(bg=p["bg_main"], highlightthickness=0)
         self.canvas.get_tk_widget().pack(fill=tk.BOTH, expand=True)
 
-    def _leer_params(self):
-        return {k: float(v.get()) for k, v in self.vars.items()}
+        table_box = tk.LabelFrame(
+            right_panel,
+            text="Resultados desde t = 0 s (Tiempos en ±A y Máximos de K y U)",
+            bg=p["bg_panel"],
+            fg=p["x_color"],
+            font=("Segoe UI", 10, "bold"),
+            bd=1,
+            relief=tk.SOLID,
+            padx=6,
+            pady=4,
+        )
+        table_box.grid(row=1, column=0, sticky="nsew", pady=(6, 0))
+        table_box.grid_rowconfigure(0, weight=1)
+        table_box.grid_columnconfigure(0, weight=1)
 
-    def ejecutar_simulacion(self):
-        if self.ani is not None:
-            self.ani.event_source.stop()
-            self.ani = None
-        try:
-            params = self._leer_params()
-            res = run_simulation(params)
-            self.resultados = res
-        except Exception as e:
-            messagebox.showerror("Error de Parámetros", str(e))
+        cols = ("t", "x", "ratio_A", "v", "K", "U", "E", "estado")
+        self.tree = ttk.Treeview(table_box, columns=cols, show="headings", height=6)
+
+        headers = {
+            "t": "t [s]",
+            "x": "x [m]",
+            "ratio_A": "|x|/A [%]",
+            "v": "v [m/s]",
+            "K": "K [J]",
+            "U": "U [J]",
+            "E": "E [J]",
+            "estado": "Qué pasa en el sistema",
+        }
+        widths = {
+            "t": 65,
+            "x": 75,
+            "ratio_A": 72,
+            "v": 75,
+            "K": 78,
+            "U": 78,
+            "E": 82,
+            "estado": 150,
+        }
+
+        for c in cols:
+            self.tree.heading(c, text=headers[c])
+            anchor = tk.W if c == "estado" else tk.E
+            self.tree.column(c, width=widths[c], anchor=anchor)
+
+        scrollbar = ttk.Scrollbar(table_box, orient=tk.VERTICAL, command=self.tree.yview)
+        self.tree.configure(yscrollcommand=scrollbar.set)
+        self.tree.grid(row=0, column=0, sticky="nsew")
+        scrollbar.grid(row=0, column=1, sticky="ns")
+
+    def _estilizar_ejes(self):
+        p = self.PALETA
+        for ax in (self.ax_anim, self.ax_xt, self.ax_energy):
+            ax.set_facecolor(p["bg_plot"])
+            ax.tick_params(colors=p["text_muted"], labelsize=8)
+            ax.xaxis.label.set_color(p["text_muted"])
+            ax.yaxis.label.set_color(p["text_muted"])
+            ax.title.set_color(p["text_main"])
+            for spine in ax.spines.values():
+                spine.set_color(p["border_soft"])
+
+    def _conectar_eventos_raton(self):
+        self.canvas.mpl_connect("button_press_event", self._on_press)
+        self.canvas.mpl_connect("motion_notify_event", self._on_motion)
+        self.canvas.mpl_connect("button_release_event", self._on_release)
+
+    def _on_press(self, event):
+        if event.inaxes != self.ax_anim or event.ydata is None or event.xdata is None:
+            return
+        if abs(event.xdata) <= 0.35 and abs(event.ydata - self.current_x_pos) <= 0.14:
+            self.is_dragging = True
+            if self.anim is not None and self.anim.event_source is not None:
+                self.anim.event_source.stop()
+            self.lbl_fase_fisica.config(text="Estado: Ajustando posición")
+
+    def _on_motion(self, event):
+        if not self.is_dragging or event.inaxes != self.ax_anim or event.ydata is None:
             return
 
-        self.lbl_info.config(
-            text=(
-                f"ω₀ = {res['omega_0']:.4f} rad/s\n"
-                f"T  = {res['periodo_T']:.4f} s\n"
-                f"E₀ = {res['E_teorica']:.6f} J\n"
-                f"----------------------\n"
-                f"RMSE RK4:\n {res['rmse_rk4']:.3e} J\n"
-                f"RMSE Euler:\n {res['rmse_euler']:.3e} J"
-            )
+        y_clamped = float(np.clip(event.ydata, -self.MAX_DRAG_A, self.MAX_DRAG_A))
+        if abs(y_clamped) < 0.02:
+            y_clamped = 0.02 if y_clamped >= 0 else -0.02
+
+        self.current_x_pos = y_clamped
+        A_nueva = abs(y_clamped)
+        phi_nueva = 0.0 if y_clamped >= 0 else np.pi
+
+        self.vars["A"].set(f"{A_nueva:.3f}")
+        self.vars["phi"].set(f"{phi_nueva:.4f}")
+
+        try:
+            k_val = float(self.vars["k"].get())
+            u_inst = 0.5 * k_val * (y_clamped ** 2)
+            self.lbl_emax.config(text=f"E_máx = 1/2·k·A²: {u_inst:.4f} J")
+            self.lbl_inst.config(text=f"t = 0.00 s | x0 = {y_clamped:+.3f} m")
+            self.lbl_ku.config(text=f"K = 0.0000 J | U = {u_inst:.4f} J")
+        except ValueError:
+            pass
+
+        self._dibujar_resorte_vertical(y_clamped)
+        self.canvas.draw_idle()
+
+    def _on_release(self, event):
+        if not self.is_dragging:
+            return
+        self.is_dragging = False
+        self.actualizar_simulacion()
+
+    def _dibujar_resorte_vertical(self, y_masa):
+        techo_y = self.limite_y - 0.06
+        tope_bloque = y_masa + 0.065
+        n_espiras = 14
+        ys = np.linspace(techo_y, tope_bloque, n_espiras)
+        xs = np.zeros_like(ys)
+        xs[2:-2] = np.where(np.arange(2, n_espiras - 2) % 2 == 0, 0.14, -0.14)
+
+        self.resorte_line.set_data(xs, ys)
+        self.bloque_patch.set_x(-0.18)
+        self.bloque_patch.set_y(y_masa - 0.065)
+        self.masa_texto.set_position((0.0, y_masa))
+
+    def _poblar_tabla_resultados(self, data):
+        for item in self.tree.get_children():
+            self.tree.delete(item)
+
+        t = data["t"]
+        x = data["x"]
+        v = data["v"]
+        K = data["K"]
+        U = data["U"]
+        E = data["E"]
+        A = data["params"]["A"]
+        e_max = data["E_max"]
+
+        n = len(t)
+        base_indices = np.linspace(0, n - 1, min(10, n), dtype=int)
+        k_max_indices = _encontrar_picos_locales(K)
+        u_max_indices = _encontrar_picos_locales(U)
+
+        extremos_a_indices = _encontrar_picos_locales(np.abs(x))
+
+        k_set = set(int(i) for i in k_max_indices[:8])
+        u_set = set(int(i) for i in u_max_indices[:8])
+        ext_set = set(int(i) for i in extremos_a_indices[:8])
+
+        indices_ordenados = sorted(
+            set([0] + [int(i) for i in base_indices]) | k_set | u_set | ext_set
         )
 
-        self.fig.clear()
-        gs = self.fig.add_gridspec(2, 2, hspace=0.38, wspace=0.28)
-        ax1 = self.fig.add_subplot(gs[0, 0])
-        ax2 = self.fig.add_subplot(gs[1, 0])
-        ax3 = self.fig.add_subplot(gs[:, 1])
+        for idx in indices_ordenados:
+            xi = float(x[idx])
+            ki = float(K[idx])
+            ui = float(U[idx])
+            ratio_pct = (abs(xi) / max(A, 1e-9)) * 100.0
+            estado = clasificar_estado_fisico(
+                xi, ki, ui, A, e_max,
+                es_k_max=(idx in k_set),
+                es_u_max=(idx in (u_set | ext_set)),
+            )
+            self.tree.insert(
+                "",
+                tk.END,
+                values=(
+                    f"{t[idx]:.2f}",
+                    f"{xi:+.3f}",
+                    f"{ratio_pct:5.1f} %",
+                    f"{v[idx]:+.3f}",
+                    f"{ki:.4f}",
+                    f"{ui:.4f}",
+                    f"{E[idx]:.4f}",
+                    estado,
+                ),
+            )
+        self.tree.update_idletasks()
 
-        t = res["t"]
-        ax1.plot(t, res["x_an"], "k-", lw=1.6, label="Analítica")
-        ax1.plot(t, res["x_rk"], "b--", lw=1.2, label="RK4")
-        ax1.set_title("Posición x(t)", fontsize=10, fontweight="bold")
-        ax1.set_ylabel("x (m)", fontsize=9)
-        ax1.grid(True, alpha=0.3)
-        ax1.legend(fontsize=8)
+    def _leer_parametros(self):
+        try:
+            return {
+                "m": float(self.vars["m"].get()),
+                "k": float(self.vars["k"].get()),
+                "A": float(self.vars["A"].get()),
+                "phi": float(self.vars["phi"].get()),
+                "t_max": float(self.vars["t_max"].get()),
+                "dt": 0.02,
+            }
+        except ValueError as exc:
+            raise ValueError("Ingresa valores numéricos válidos para m, k, A, φ y t_max.") from exc
 
-        ax2.plot(t, res["K_rk"], "#D9534F", lw=1.4, label="Cinética K(t)")
-        ax2.plot(t, res["U_rk"], "#2E7D32", ls="--", lw=1.4, label="Potencial U(t)")
-        ax2.plot(t, res["E_rk"], "k-", lw=1.8, label="Total E(t)")
-        ax2.set_title("Energías K(t), U(t) y E(t)", fontsize=10, fontweight="bold")
-        ax2.set_xlabel("Tiempo t (s)", fontsize=9)
-        ax2.set_ylabel("Energía (J)", fontsize=9)
-        ax2.grid(True, alpha=0.3)
-        ax2.legend(fontsize=8)
+    def actualizar_simulacion(self):
+        try:
+            params = self._leer_parametros()
+            data = run_simulation(params)
+        except ValueError as err:
+            messagebox.showerror("Parámetros inválidos", str(err))
+            return
 
-        ax3.plot(res["x_an"], res["v_an"], "k-", lw=2.0, label="Analítica (Elipse)")
-        ax3.plot(res["x_rk"], res["v_rk"], "b:", lw=1.6, label="RK4 (Estable)")
-        ax3.plot(res["x_eu"], res["v_eu"], "r--", lw=1.0, alpha=0.65, label="Euler (Divergente)")
-        ax3.set_title("Espacio de Fases (x, v)", fontsize=10, fontweight="bold")
-        ax3.set_xlabel("Posición x (m)", fontsize=9)
-        ax3.set_ylabel("Velocidad v (m/s)", fontsize=9)
-        ax3.grid(True, alpha=0.3)
-        ax3.legend(fontsize=8)
+        p = self.PALETA
+        self.current_data = data
+        self.is_paused = False
+        self._last_ui_update = -1
+        if self.btn_pausa is not None:
+            self.btn_pausa.config(text="Pausar Animación")
 
-        self.canvas.draw()
+        self.lbl_emax.config(text=f"E_máx = 1/2·k·A²: {data['E_max']:.4f} J")
+        self.lbl_vmax.config(text=f"v_máx (en x=0): {data['v_max']:.3f} m/s")
+        self.lbl_amax.config(text=f"a_máx (en ±A): {data['a_max']:.3f} m/s²")
+        self.lbl_cons.config(
+            text=f"Conservación E: {data['conservacion_pct']:.2f} % | ΔE_máx: {data['max_error_E']:.1e} J"
+        )
 
-    def iniciar_animacion(self):
-        if self.resultados is None:
-            self.ejecutar_simulacion()
-        res = self.resultados
-        if self.ani is not None:
-            self.ani.event_source.stop()
+        self._poblar_tabla_resultados(data)
 
-        self.fig.clear()
-        gs = self.fig.add_gridspec(2, 2, width_ratios=[1.2, 1.0], hspace=0.4, wspace=0.3)
-        ax_sys = self.fig.add_subplot(gs[0, 0])
-        ax_bar = self.fig.add_subplot(gs[1, 0])
-        ax_cur = self.fig.add_subplot(gs[:, 1])
+        if self.anim is not None and self.anim.event_source is not None:
+            self.anim.event_source.stop()
 
-        A = res["params"]["A"]
-        E_max = max(res["E_teorica"] * 1.15, 0.05)
-        t, x, K, U, E = res["t"], res["x_rk"], res["K_rk"], res["U_rk"], res["E_rk"]
+        t = data["t"]
+        x = data["x"]
+        K = data["K"]
+        U = data["U"]
+        E = data["E"]
+        A = data["params"]["A"]
+        e_max = data["E_max"]
 
-        ax_sys.set_xlim(-A * 1.45, A * 1.45)
-        ax_sys.set_ylim(-0.2, 0.3)
-        ax_sys.axvline(0, color="gray", ls=":")
-        ax_sys.set_title("Oscilador Armónico (Tiempo Real)", fontsize=10, fontweight="bold")
-        ax_sys.set_xlabel("x (m)", fontsize=9)
-        ax_sys.set_yticks([])
+        self.ax_anim.clear()
+        self._estilizar_ejes()
+        self.limite_y = max(A * 1.45, self.MAX_DRAG_A + 0.16)
+        self.ax_anim.set_xlim(-0.65, 0.65)
+        self.ax_anim.set_ylim(-self.limite_y, self.limite_y)
+        self.ax_anim.set_xticks([])
+        self.ax_anim.set_ylabel("Desplazamiento x [m]")
+        self.ax_anim.set_title("Oscilador Vertical (Arrastra y suelta)", fontsize=9, fontweight="bold")
 
-        bloque, = ax_sys.plot([], [], "s", markersize=22, color="#0F2C59")
-        resorte, = ax_sys.plot([], [], "-", lw=2.2, color="#455A64")
-        txt = ax_sys.text(0.03, 0.82, "", transform=ax_sys.transAxes, fontsize=9)
+        techo_y = self.limite_y - 0.06
+        self.ax_anim.plot([-0.42, 0.42], [techo_y, techo_y], color="#CBD5E1", lw=3.0)
 
-        barras = ax_bar.bar(["K (Cinética)", "U (Potencial)", "E (Total)"], [0, 0, 0],
-                            color=["#D9534F", "#2E7D32", "#212121"])
-        ax_bar.set_ylim(0, E_max)
-        ax_bar.set_ylabel("Energía (J)", fontsize=9)
-        ax_bar.set_title("Balance Instantáneo", fontsize=10, fontweight="bold")
-        ax_bar.grid(True, axis="y", alpha=0.3)
+        self.ax_anim.axhline(0.0, color="#64748B", linestyle="--", lw=0.9)
+        self.ax_anim.text(0.44, 0.0, "x=0 (K máx)", color=p["text_main"], fontsize=7, va="center")
 
-        ax_cur.plot(t, K, "#D9534F", lw=1.3, label="K(t)")
-        ax_cur.plot(t, U, "#2E7D32", ls="--", lw=1.3, label="U(t)")
-        ax_cur.plot(t, E, "k-", lw=1.6, label="E(t)")
-        linea_t = ax_cur.axvline(0, color="#0F2C59", ls=":")
-        ax_cur.set_title("Curvas Sincronizadas", fontsize=10, fontweight="bold")
-        ax_cur.set_xlabel("t (s)", fontsize=9)
-        ax_cur.set_ylabel("Energía (J)", fontsize=9)
-        ax_cur.grid(True, alpha=0.3)
-        ax_cur.legend(fontsize=8)
+        self.ax_anim.axhline(A, color=p["x_color"], linestyle=":", lw=0.9, alpha=0.8)
+        self.ax_anim.text(0.44, A, "+A (U=E_máx)", color=p["x_color"], fontsize=7, va="center")
 
-        step = max(1, len(t) // 250)
+        self.ax_anim.axhline(-A, color=p["x_color"], linestyle=":", lw=0.9, alpha=0.8)
+        self.ax_anim.text(0.44, -A, "-A (U=E_máx)", color=p["x_color"], fontsize=7, va="center")
 
-        def update(idx):
-            bloque.set_data([x[idx]], [0.05])
-            resorte.set_data([-A * 1.35, x[idx]], [0.05, 0.05])
-            txt.set_text(f"t = {t[idx]:.2f} s | x = {x[idx]:+.3f} m")
-            barras[0].set_height(K[idx])
-            barras[1].set_height(U[idx])
-            barras[2].set_height(E[idx])
-            linea_t.set_xdata([t[idx], t[idx]])
-            return bloque, resorte, txt, linea_t, *barras
+        self.resorte_line, = self.ax_anim.plot([], [], color="#CBD5E1", lw=1.8)
+        self.bloque_patch = Rectangle(
+            (-0.18, x[0] - 0.065), 0.36, 0.13,
+            facecolor=p["accent"], edgecolor="#E0F2FE", linewidth=1.3
+        )
+        self.ax_anim.add_patch(self.bloque_patch)
+        self.masa_texto = self.ax_anim.text(
+            0.0, x[0], f"{data['params']['m']:.1f} kg",
+            color="#0B1120", fontsize=8, fontweight="bold", ha="center", va="center"
+        )
+        self.current_x_pos = float(x[0])
+        self._dibujar_resorte_vertical(self.current_x_pos)
 
-        self.ani = FuncAnimation(self.fig, update, frames=range(0, len(t), step), interval=25, blit=False)
-        self.canvas.draw()
+        self.ax_xt.clear()
+        self._estilizar_ejes()
+        self.ax_xt.plot(t, x, color=p["x_color"], lw=1.6, label="Posición x(t)")
+        self.ax_xt.axhline(A, color=p["x_color"], linestyle="--", alpha=0.35, lw=0.8)
+        self.ax_xt.axhline(0.0, color="#64748B", linestyle=":", alpha=0.5, lw=0.8)
+        self.ax_xt.axhline(-A, color=p["x_color"], linestyle="--", alpha=0.35, lw=0.8)
+        self.ax_xt.set_title("Posición sincronizada x(t)", fontsize=9, fontweight="bold")
+        self.ax_xt.set_xlabel("Tiempo t [s]")
+        self.ax_xt.set_ylabel("x [m]")
+        self.ax_xt.grid(True, color="#1E293B", alpha=0.9)
+        marker_xt, = self.ax_xt.plot([t[0]], [x[0]], "o", color=p["marker"], markersize=6)
 
-    def mostrar_convergencia(self):
-        if self.ani is not None:
-            self.ani.event_source.stop()
-            self.ani = None
-        params = self._leer_params()
-        dts = np.array([0.1, 0.05, 0.025, 0.01, 0.005, 0.001])
-        rmse_eu, rmse_rk = [], []
-        for d in dts:
-            p = dict(params, dt=float(d))
-            r = run_simulation(p)
-            rmse_eu.append(r["rmse_euler"])
-            rmse_rk.append(r["rmse_rk4"])
+        self.ax_energy.clear()
+        self._estilizar_ejes()
+        self.ax_energy.plot(t, K, label="Cinética K = 1/2mv² [J]", color=p["k_color"], lw=1.6)
+        self.ax_energy.plot(t, U, label="Potencial U = 1/2kx² [J]", color=p["u_color"], lw=1.6)
+        self.ax_energy.plot(t, E, label="Total E = K + U [J]", color=p["e_color"], linestyle="--", lw=1.9)
+        self.ax_energy.axhline(e_max, color=p["emax_line"], linestyle=":", lw=1.1, label="E_máx = 1/2kA²")
+        self.ax_energy.set_ylim(-0.05 * max(e_max, 0.1), max(e_max * 1.24, 0.1))
+        self.ax_energy.set_title("Intercambio sincronizado: K(t), U(t) y E constante", fontsize=9, fontweight="bold")
+        self.ax_energy.set_xlabel("Tiempo t [s]")
+        self.ax_energy.set_ylabel("Energía [J]")
+        self.ax_energy.legend(
+            loc="upper right", ncol=2, fontsize=7.5,
+            facecolor=p["bg_panel"], edgecolor=p["border_soft"], labelcolor=p["text_main"]
+        )
+        self.ax_energy.grid(True, color="#1E293B", alpha=0.9)
+        marker_k, = self.ax_energy.plot([t[0]], [K[0]], "o", color=p["k_color"], markersize=5.5)
+        marker_u, = self.ax_energy.plot([t[0]], [U[0]], "o", color=p["u_color"], markersize=5.5)
+        marker_e, = self.ax_energy.plot([t[0]], [E[0]], "o", color=p["e_color"], markersize=5.5)
 
-        self.fig.clear()
-        ax = self.fig.add_subplot(111)
-        ax.loglog(dts, rmse_eu, "o-", color="#C62828", lw=1.8, label="Euler Explícito O(Δt¹)")
-        ax.loglog(dts, rmse_rk, "s-", color="#1565C0", lw=1.8, label="Runge-Kutta 4 O(Δt⁴)")
-        ax.set_title("Validación Numérica: Convergencia de RMSE Energético vs. Paso Δt", fontsize=11, fontweight="bold")
-        ax.set_xlabel("Tamaño de paso Δt (s)", fontsize=10)
-        ax.set_ylabel("RMSE Energético (J)", fontsize=10)
-        ax.grid(True, which="both", alpha=0.35)
-        ax.legend(fontsize=9.5)
-        self.canvas.draw()
+        def _update(idx):
+            if self.is_dragging:
+                return ()
+            xi = float(x[idx])
+            self.current_x_pos = xi
+            self._dibujar_resorte_vertical(xi)
 
-    def exportar_csv(self):
-        if self.resultados is None:
-            self.ejecutar_simulacion()
-        res = self.resultados
-        fname = "resultados_energia_mas_Jacay.csv"
-        with open(fname, mode="w", newline="", encoding="utf-8") as f:
-            w = csv.writer(f)
-            w.writerow(["t_s", "x_an_m", "v_an_m_s", "K_rk4_J", "U_rk4_J", "E_rk4_J", "Error_RK4_J", "E_euler_J"])
-            for i in range(len(res["t"])):
-                w.writerow([
-                    f"{res['t'][i]:.6f}", f"{res['x_an'][i]:.6f}", f"{res['v_an'][i]:.6f}",
-                    f"{res['K_rk'][i]:.6f}", f"{res['U_rk'][i]:.6f}", f"{res['E_rk'][i]:.8f}",
-                    f"{res['err_abs_rk'][i]:.8e}", f"{res['E_eu'][i]:.6f}"
-                ])
-        messagebox.showinfo("Exportación Exitosa", f"Datos guardados en:\n{os.path.abspath(fname)}")
+            marker_xt.set_data([t[idx]], [xi])
+            marker_k.set_data([t[idx]], [K[idx]])
+            marker_u.set_data([t[idx]], [U[idx]])
+            marker_e.set_data([t[idx]], [E[idx]])
+
+            if abs(idx - self._last_ui_update) >= 3 or idx == 0:
+                self._last_ui_update = idx
+                ratio_pct = (abs(xi) / max(A, 1e-9)) * 100.0
+                estado = clasificar_estado_fisico(xi, float(K[idx]), float(U[idx]), A, e_max)
+                self.lbl_inst.config(text=f"t = {t[idx]:.2f} s | x = {xi:+.3f} m ({ratio_pct:.0f}% A)")
+                self.lbl_ku.config(text=f"K = {K[idx]:.4f} J | U = {U[idx]:.4f} J")
+                self.lbl_fase_fisica.config(text=f"Estado: {estado}")
+
+            return (
+                self.resorte_line, self.bloque_patch, self.masa_texto,
+                marker_xt, marker_k, marker_u, marker_e
+            )
+
+        self.anim = FuncAnimation(
+            self.fig, _update, frames=len(t), interval=30, blit=False, repeat=True
+        )
+        self.canvas.draw_idle()
+
+    def toggle_animacion(self):
+        if self.anim is None or self.anim.event_source is None:
+            return
+        if not self.is_paused:
+            self.anim.event_source.stop()
+            self.is_paused = True
+            if self.btn_pausa is not None:
+                self.btn_pausa.config(text="Reanudar Animación")
+        else:
+            self.anim.event_source.start()
+            self.is_paused = False
+            if self.btn_pausa is not None:
+                self.btn_pausa.config(text="Pausar Animación")
+
+    def guardar_csv(self):
+        if self.current_data is None:
+            return
+        carpeta = os.path.dirname(os.path.abspath(__file__))
+        ruta = os.path.join(carpeta, "resultados_energia_mas_Jacay.csv")
+        exportar_csv(self.current_data, ruta)
+        messagebox.showinfo("CSV guardado", f"Datos exportados en:\n{ruta}")
 
 
 def main():
     root = tk.Tk()
-    app = SimuladorEnergiaMASApp(root)
+    app = SimuladorMASVertical(root)
     root.mainloop()
 
 

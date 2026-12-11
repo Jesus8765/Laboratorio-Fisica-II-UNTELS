@@ -59,7 +59,7 @@ PROYECTOS = [
    {
         "titulo": "Simulación de energía elástica almacenada en sistemas de resortes",
         "autor": "John Chura Mamani",
-        "archivo": "FINAL/ui.py",
+        "archivo": "comp_elasticidad/ui.py",
         "descripcion": "Una simulación de energía elástica almacenada en sistemas de resortes es una herramienta virtual interactiva que permite observar y medir cómo se acumula y transforma la energía mecánica al comprimir o estirar un resorte .",
     },
    {
@@ -127,6 +127,12 @@ PROYECTOS = [
         "autor": "Nicol Lucia Leon Huarocc",
         "descripcion": "Simulador interactivo que muestra cómo el coeficiente de amortiguamiento modifica la frecuencia ",
         "archivo": "simulador_resonancia/main.py"
+    },
+{
+        "titulo": "Viga deformable paramétrica",
+        "autor": "Jhulianno Johao De la Cruz La Madrid",
+        "descripcion": "Simulador de la flecha de una viga elástica (voladizo o simplemente apoyada) según su geometría, con comparación contra la solución analítica.",
+        "archivo": "viga_deformable/ui.py"
     },
 ]
 # Si es True, los programas de CONSOLA (que usan input()) se abren en una

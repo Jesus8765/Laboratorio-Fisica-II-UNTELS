@@ -1,0 +1,59 @@
+donde,descripcion,valor_impreso,valor_recalculado,decimales,coincide
+Tabla 28,"δmax voladizo, caso base (mm)",3.2,3.2,1,sí
+Tabla 28,"δmax viga apoyada, caso base (mm)",0.2,0.2,1,sí
+Tabla 28,exponente de F,1,1.0,3,sí
+Tabla 28,exponente de L,3,3.0,3,sí
+Tabla 28,exponente de b,-1,-1.0,3,sí
+Tabla 28,exponente de h,-3,-3.0,3,sí
+Tabla 28,exponente de E,-1,-1.0,3,sí
+Tabla 38,h −20 % (+%),95.3,95.312,1,sí
+Tabla 38,L +20 % (+%),72.8,72.8,1,sí
+Tabla 29,δmax mínima voladizo (mm),0.0296,0.02963,4,sí
+Tabla 29,δmax máxima voladizo (mm),1000.0,1000.0,1,sí
+Tabla 29,δmax mínima apoyada (mm),0.00185,0.0018519,5,sí
+Tabla 29,δmax máxima apoyada (mm),62.5,62.5,1,sí
+Tabla 29,razón máxima/mínima,33750,33750.0,0,sí
+Tabla 30,h* con h/b ≤ 1 (mm),70.71,70.7107,2,sí
+Tabla 30,δ voladizo con h/b ≤ 1 (mm),6.4,6.4,4,sí
+Tabla 30,h* con h/b ≤ 2 (mm),100.0,100.0,2,sí
+Tabla 30,δ voladizo con h/b ≤ 2 (mm),3.2,3.2,4,sí
+Tabla 30,h* con h/b ≤ 3 (mm),122.47,122.4745,2,sí
+Tabla 30,δ voladizo con h/b ≤ 3 (mm),2.1333,2.133333,4,sí
+Tabla 30,h* con h/b ≤ 4 (mm),141.42,141.4214,2,sí
+Tabla 30,δ voladizo con h/b ≤ 4 (mm),1.6,1.6,4,sí
+Tabla 30,h* con h/b ≤ 6 (mm),173.21,173.2051,2,sí
+Tabla 30,δ voladizo con h/b ≤ 6 (mm),1.0667,1.066667,4,sí
+Tabla 31,"δ(a)/δ(L), a/L = 0.1",0.0145,0.0145,4,sí
+Tabla 31,"δ(a)/δ(L), a/L = 0.3",0.1215,0.1215,4,sí
+Tabla 31,"δ(a)/δ(L), a/L = 0.5",0.3125,0.3125,4,sí
+Tabla 31,"δ(a)/δ(L), a/L = 0.7",0.5635,0.5635,4,sí
+Tabla 31,"δ(a)/δ(L), a/L = 0.9",0.8505,0.8505,4,sí
+Tabla 31,"δ(a)/δ(L), a/L = 1.0",1.0,1.0,4,sí
+Tabla 32,"aluminio, voladizo (mm)",9.143,9.14286,3,sí
+Tabla 32,"madera, voladizo (mm)",64.0,64.0,3,sí
+Tabla 33,voladizo L/h = 2 (%),19.5,19.5,1,sí
+Tabla 33,voladizo L/h = 15 (%),0.35,0.3467,2,sí
+Tabla 33,apoyada L/h = 2 (%),78.0,78.0,1,sí
+Tabla 33,apoyada L/h = 15 (%),1.39,1.3867,2,sí
+Tabla 22,Euler-Bernoulli (M1) (mm),1.9608,1.960784,4,sí
+Tabla 22,"Timoshenko, κ = 5/6 (M2) (mm)",2.5325,2.532549,4,sí
+Tabla 22,"Solución analítica plana, κ = 2/3 (A2) (mm)",2.6755,2.67549,4,sí
+Tabla 23,"aumento por cortante, L/h = 1 (%)",101.2,101.25,1,sí
+Tabla 23,"aumento por cortante, L/h = 2 (%)",25.3,25.312,1,sí
+Tabla 23,"aumento por cortante, L/h = 3 (%)",11.3,11.25,1,sí
+Tabla 23,"aumento por cortante, L/h = 4 (%)",6.3,6.328,1,sí
+Tabla 23,"aumento por cortante, L/h = 5 (%)",4.0,4.05,1,sí
+Tabla 21,MEF: diferencia máxima < 1e-4 % (1 = cumple),1,1.0,0,sí
+Sección 2.2 cap. VIII,orden de convergencia,2.0,2.0,2,sí
+Tabla 41,incertidumbre combinada de δmax (%),5.68,5.6809,2,sí
+Tabla 39,s = 2: δ voladizo (mm),0.2,0.2,3,sí
+Tabla 39,exponente de escala,-4.0,-4.0,3,sí
+Tabla 50,"δ con carga uniforme, cantilever (mm)",1.2,1.2,3,sí
+Tabla 50,"δ con carga uniforme, simply_supported (mm)",0.125,0.125,3,sí
+Sección 3.3 cap. IX,λ lateral del voladizo base,215,214.82,0,sí
+Tabla 47,"cortante con carga uniforme, cantilever, L/h = 10 (%)",1.04,1.04,2,sí
+Tabla 47,"cortante con carga uniforme, simply_supported, L/h = 10 (%)",2.5,2.496,2,sí
+Tabla 49,h/b límite del voladizo de 6 m,18.9,18.85,1,sí
+Cap. VII/IX,corridas E1–E6,3873,3873.0,0,sí
+Cap. VII/IX,corridas con advertencia en E1–E6,613,613.0,0,sí
+Cap. IX,corridas en la base completa,3925,3925.0,0,sí
