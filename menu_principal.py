@@ -59,7 +59,7 @@ PROYECTOS = [
    {
         "titulo": "Simulación de energía elástica almacenada en sistemas de resortes",
         "autor": "John Chura Mamani",
-        "archivo": "comp_elasticidad/ui.py",
+        "archivo": "Final/ui.py",
         "descripcion": "Una simulación de energía elástica almacenada en sistemas de resortes es una herramienta virtual interactiva que permite observar y medir cómo se acumula y transforma la energía mecánica al comprimir o estirar un resorte .",
     },
    {
